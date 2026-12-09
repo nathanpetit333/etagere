@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Étagère NFC</title>
-<meta name="claude:search" content="Prototype d'application sombre et minimaliste qui associe des tags NFC à des albums et des films, présentés comme une étagère de vinyles et d'affiches. Toucher un disque ouvre une fiche avec la pochette, un vinyle qui sort de la pochette et des boutons vers YouTube Music ou Spotify, et on peut importer la vraie pochette ou affiche ; un film propose sa bande-annonce et une critique Letterboxd. Deux tags fixés au support mural suivent le vinyle exposé : celui du haut lance l'album entier, celui du bas le morceau préféré. On change le vinyle au mur en deux touchers. On peut ajouter, modifier et supprimer des éléments et régler son service de musique préféré.">
+<meta name="claude:search" content="Prototype d'application sombre et minimaliste qui associe des tags NFC à des albums et des films, présentés comme une étagère de vinyles et d'affiches. Toucher un disque ouvre une fiche avec la pochette, un vinyle qui sort de la pochette et des boutons vers YouTube Music ou Spotify, et les vraies pochettes et affiches sont retrouvées automatiquement ; un film propose sa bande-annonce et une critique Letterboxd. Deux tags fixés au support mural suivent le vinyle exposé : celui du haut lance l'album entier, celui du bas le morceau préféré. On change le vinyle au mur en deux touchers. On peut ajouter, modifier et supprimer des éléments et régler son service de musique préféré.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -162,7 +162,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
   </header>
   <section class="wall" id="wall"></section>
   <main id="shelf" class="shelf" aria-live="polite"></main>
-  <p class="note">Exemples de démonstration : les pochettes sont générées, et les liens ouvrent une recherche tant que tu n'as pas collé un lien direct.</p>
+  <p class="note">Les pochettes viennent du catalogue Apple Music quand elles sont trouvées. Les liens ouvrent une recherche tant que tu n'as pas collé un lien direct.</p>
 </div>
 
 <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
@@ -195,6 +195,20 @@ for(const it of S.items){if(it.type==='music'&&!('fav' in it)){const sm=SAMPLE.i
 /* one-time: add the Sleep Token album to existing saves and hang it on the wall */
 if(!S.addedEden){if(!S.items.some(i=>i.title==='Take Me Back to Eden')){const e=JSON.parse(JSON.stringify(SAMPLE.items[0]));if(S.items.some(i=>i.id===e.id))e.id='vinyle-eden';S.items.unshift(e);S.wall=e.id}S.addedEden=true}
 if(!S.addedChoke){const e=S.items.find(i=>i.title==='Take Me Back to Eden');if(e&&!e.favYtm)e.favYtm='https://music.youtube.com/watch?v=8kf0DpAwK1A';S.addedChoke=true}
+/* real covers and posters, looked up once per item in the iTunes catalogue */
+let jp=0;
+const itunes=(term,entity)=>new Promise(res=>{const cb='__it'+(++jp),sc=document.createElement('script');let done=false;
+  const end=v=>{if(done)return;done=true;delete window[cb];sc.remove();res(v)};
+  window[cb]=d=>end(d&&d.results&&d.results[0]||null);sc.onerror=()=>end(null);setTimeout(()=>end(null),8000);
+  sc.src=`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=${entity}&limit=1&country=FR&callback=${cb}`;document.head.appendChild(sc)});
+async function findArt(it){
+  const m=it.type==='music',x=await itunes(m?it.by+' '+it.title:it.title+' '+(it.year||''),m?'album':'movie');
+  const u=x&&x.artworkUrl100?x.artworkUrl100.replace(/\/\d+x\d+bb\./,m?'/600x600bb.':'/600x900bb.'):'';
+  return okArt(u)?u:'';
+}
+async function fillArt(){
+  for(const it of S.items){if(picOf(it)||it.artTried)continue;const u=await findArt(it);it.art=u;it.artTried=true;save();render()}
+}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('Plus de place pour enregistrer les images'),0)}};
 let tab='music';
 const $=id=>document.getElementById(id);
@@ -208,8 +222,10 @@ const wallItem=()=>S.items.find(i=>i.id===S.wall&&i.type==='music');
 
 /* generated covers: album = square sleeve, film = 2:3 poster */
 const okImg=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+const okArt=v=>typeof v==='string'&&/^https:\/\/[a-z0-9.-]+\.mzstatic\.com\/[^"'<>\s]+$/.test(v);
+const picOf=it=>okImg(it.img)?it.img:okArt(it.art)?it.art:'';
 function cover(it){
-  if(okImg(it.img)){const H=it.type==='music'?100:150;return `<svg viewBox="0 0 100 ${H}" role="img" aria-label="${it.type==='music'?'Pochette':'Affiche'} ${esc(it.title)}"><rect width="100" height="${H}" fill="#141215"/><image href="${it.img}" width="100" height="${H}" preserveAspectRatio="xMidYMid slice"/></svg>`}
+  if(picOf(it)){const H=it.type==='music'?100:150;return `<svg viewBox="0 0 100 ${H}" role="img" aria-label="${it.type==='music'?'Pochette':'Affiche'} ${esc(it.title)}"><rect width="100" height="${H}" fill="#141215"/><image href="${esc(picOf(it))}" width="100" height="${H}" preserveAspectRatio="xMidYMid slice"/></svg>`}
   const r=seed(it.id+it.title),c=it.color||'#ff6a3d',t=esc(it.title),b=esc(it.by);
   if(it.type==='music'){
     const k=Math.floor(r()*3);let g='';
@@ -311,7 +327,7 @@ function form(it){
   it=it||{id:'',type,title:'',by:'',year:new Date().getFullYear(),color:PAL[S.items.length%PAL.length]};
   open(`<div class="bar"><h3>${n?'Ajouter':'Modifier'} ${m?'un album':'un film'}</h3>${XB}</div>
   <form id="f" data-orig="${esc(n?'':it.id)}" data-type="${type}">
-    <div class="imgrow"><div class="prev ${m?'':'film'}" id="f-prev">${prevHtml(it)}</div><div><label for="f-img">${m?'Pochette':'Affiche'}</label><p class="sm">Une photo ou une capture d'écran de ${m?'la pochette':"l'affiche"}. Elle est recadrée et allégée automatiquement.</p><div class="sw"><label class="chg up">Choisir une image<input id="f-img" type="file" accept="image/*"></label><button type="button" class="chg" id="f-noimg"${okImg(it.img)?'':' hidden'}>Retirer l'image</button></div></div></div>
+    <div class="imgrow"><div class="prev ${m?'':'film'}" id="f-prev">${prevHtml(it)}</div><div><label for="f-img">${m?'Pochette':'Affiche'}</label><p class="sm">Trouvée automatiquement quand c'est possible. Sinon, importe une photo ou une capture d'écran.</p><div class="sw"><label class="chg up">Choisir une image<input id="f-img" type="file" accept="image/*"></label><button type="button" class="chg" id="f-noimg"${okImg(it.img)?'':' hidden'}>Retirer l'image</button>${n?'':`<button type="button" class="chg" id="f-refind">Retrouver automatiquement</button>`}</div></div></div>
     <div><label>Couleur</label><p class="sm" id="f-colhelp">${colHelp(m,okImg(it.img))}</p><div class="sw" id="sw">${PAL.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${c===it.color}"></button>`).join('')}</div></div>
     <label>Titre<input id="f-title" required value="${esc(it.title)}"></label>
     <div class="two"><label>${m?'Artiste':'Réalisateur·rice'}<input id="f-by" value="${esc(it.by)}"></label><label>Année<input id="f-year" inputmode="numeric" value="${esc(it.year)}"></label></div>
@@ -333,6 +349,7 @@ function settings(){
   open(`<div class="bar"><h3>Réglages</h3>${XB}</div>
   <form id="fs">
     <label>Service de musique en premier<select id="s-service"><option value="ytm"${S.service!=='spotify'?' selected':''}>YouTube Music</option><option value="spotify"${S.service==='spotify'?' selected':''}>Spotify</option></select></label>
+    <label>Quand je scanne un support<select id="s-direct"><option value="1"${S.direct!==false?' selected':''}>Lancer la musique directement</option><option value="0"${S.direct===false?' selected':''}>Afficher la fiche d'abord</option></select></label>
     <label>Ton pseudo Letterboxd<input id="s-lb" autocapitalize="none" placeholder="pseudo" value="${esc(S.letterboxd)}"></label>
     <div class="row"><button type="button" class="btn" id="reset">Remettre les exemples</button><button class="btn pri">Enregistrer</button></div>
   </form>`);
@@ -359,23 +376,26 @@ ov.addEventListener('click',e=>{
   if(dl){if(dl.dataset.sure){S.items=S.items.filter(i=>i.id!==dl.dataset.del);if(S.wall===dl.dataset.del)S.wall='';save();render();close();toast('Retiré de l\'étagère')}else{dl.dataset.sure=1;dl.textContent='Confirmer la suppression'}return}
   const pk=e.target.closest('[data-pick]');if(pk){pick();return}
   const pt=e.target.closest('[data-put]');if(pt){S.wall=pt.dataset.put;save();render();show(S.wall,'album',false);toast('Vinyle posé au mur');return}
+  const rf=e.target.closest('#f-refind');if(rf){const o=S.items.find(x=>x.id===$('f').dataset.orig);if(o){rf.textContent='Recherche…';findArt({...o,title:$('f-title').value.trim()||o.title,by:$('f-by').value.trim()}).then(u=>{if(u){o.art=u;o.artTried=true;pendingImg='';o.img='';save();render();formBase={...formBase,art:u,img:''};prevUpd();toast('Pochette trouvée')}else toast('Rien trouvé, importe une image');rf.textContent='Retrouver automatiquement'})}return}
   if(e.target.closest('#f-noimg')){pendingImg='';prevUpd();return}
   const sw=e.target.closest('#sw button');if(sw){for(const b of $('sw').children)b.setAttribute('aria-pressed',b===sw);prevUpd();return}
   if(e.target.closest('#reset')){S=JSON.parse(JSON.stringify(SAMPLE));save();render();close();toast('Exemples restaurés')}
 });
 ov.addEventListener('submit',e=>{
   e.preventDefault();
-  if(e.target.id==='fs'){S.service=$('s-service').value;S.letterboxd=$('s-lb').value.trim();save();close();toast('Réglages enregistrés');return}
+  if(e.target.id==='fs'){S.service=$('s-service').value;S.direct=$('s-direct').value==='1';S.letterboxd=$('s-lb').value.trim();save();close();toast('Réglages enregistrés');return}
   const f=e.target,orig=f.dataset.orig,type=f.dataset.type,v=id=>($(id)?.value||'').trim();
   const id=v('f-id').toLowerCase();
   if(S.items.some(i=>i.id===id&&i.id!==orig)){toast('Cet identifiant existe déjà');return}
   const col=[...$('sw').children].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.c||PAL[0];
-  const it={id,type,title:v('f-title'),by:v('f-by'),year:v('f-year'),color:col,img:pendingImg};
+  const old=S.items.find(x=>x.id===orig)||{};
+  const it={id,type,title:v('f-title'),by:v('f-by'),year:v('f-year'),color:col,img:pendingImg,art:old.art||'',artTried:!!old.artTried};
+  if(old.title!==it.title||old.by!==it.by){it.art='';it.artTried=false}
   if(type==='music'){it.ytm=v('f-ytm');it.spotify=v('f-spotify');it.fav=v('f-fav');it.favYtm=v('f-favYtm');it.favSpotify=v('f-favSpotify')}else{it.trailer=v('f-trailer');it.slug=v('f-slug');it.review=v('f-review')}
   const i=S.items.findIndex(x=>x.id===orig);
   if(i>=0)S.items[i]=it;else S.items.push(it);
   if(orig&&S.wall===orig)S.wall=id;
-  save();render();show(id,'album',false);toast('Enregistré');
+  save();render();show(id,'album',false);toast('Enregistré');fillArt();
 });
 ov.addEventListener('change',e=>{
   if(e.target.id!=='f-img'||!e.target.files[0])return;
@@ -393,9 +413,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contai
 
 /* a scanned tag lands on #t-<id>: the two wall tags follow whatever vinyl is on the wall */
 const route=()=>{const h=location.hash.slice(1);if(!h.startsWith('t-'))return;const k=h.slice(2);
-  if(k==='support-haut'||k==='support-bas'){tab='music';render();if(wallItem())show(S.wall,k==='support-bas'?'track':'album',true);else pick();return}
+  if(k==='support-haut'||k==='support-bas'){tab='music';render();const w=wallItem();if(!w){pick();return}
+    const trk=k==='support-bas';show(S.wall,trk?'track':'album',true);
+    if(S.direct!==false&&(!trk||w.fav)){const L=links(w),svc=order()[0],url=trk?L['fav'+svc[0].toUpperCase()+svc.slice(1)]:L[svc];
+      history.replaceState(null,'',location.pathname+location.search);toast('Ouverture de '+nm[svc]+'…');setTimeout(()=>{location.href=url},350)}
+    return}
   const it=S.items.find(i=>i.id===k);if(it){tab=it.type;render();show(it.id,'album',true)}};
-render();route();
+render();route();fillArt();
 window.addEventListener('hashchange',route);
 }
 </script>
