@@ -111,6 +111,10 @@ label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 input,select{height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font-size:16px;width:100%}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .row{display:flex;gap:10px;justify-content:end;margin-top:6px;flex-wrap:wrap}
+.row.start{justify-content:start}
+.xfer{display:grid;gap:12px;margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+.xfer .sm{margin:0;font-size:14px}
+textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:10px 12px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);resize:vertical}
 .row .btn{justify-content:center}
 .sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .imgrow{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;align-items:center}
@@ -356,9 +360,32 @@ function settings(){
     <label>Quand je scanne le support du bas<select id="s-direct"><option value="1"${S.direct!==false?' selected':''}>Lancer mon morceau préféré directement</option><option value="0"${S.direct===false?' selected':''}>Afficher la fiche d'abord</option></select></label>
     <label>Ton pseudo Letterboxd<input id="s-lb" autocapitalize="none" placeholder="pseudo" value="${esc(S.letterboxd)}"></label>
     <div class="row"><button type="button" class="btn" id="reset">Remettre les exemples</button><button class="btn pri">Enregistrer</button></div>
-  </form>`);
+  </form>
+  <section class="xfer">
+    <h3>Transférer ma collection</h3>
+    <p class="sm">Pour retrouver la même étagère sur un autre appareil : copie ta collection ici, envoie-la-toi (Notes, message, mail), puis colle-la dans l'app de l'autre appareil. Elle remplace la collection de cet appareil.</p>
+    <div class="row start"><button type="button" class="btn pri" id="exp">Copier ma collection</button></div>
+    <textarea id="exp-txt" readonly hidden aria-label="Collection à copier"></textarea>
+    <label for="imp-txt">Coller une collection copiée ailleurs</label>
+    <textarea id="imp-txt" placeholder="Colle ici le texte copié depuis ton autre appareil" autocapitalize="none" spellcheck="false"></textarea>
+    <div class="row start"><button type="button" class="btn" id="imp">Remplacer ma collection par celle-ci</button></div>
+  </section>`);
 }
 
+/* imported text is checked field by field: only known fields, as plain strings */
+function parseColl(txt){
+  let d;try{d=JSON.parse(String(txt).trim())}catch(e){return null}
+  if(!d||!Array.isArray(d.items))return null;
+  const str=v=>typeof v==='string'?v.slice(0,2000):(typeof v==='number'?String(v):'');
+  const F=['title','by','year','color','ytm','spotify','fav','favYtm','favSpotify','trailer','review','slug','art'];
+  const items=d.items.filter(i=>i&&(i.type==='music'||i.type==='film')&&/^[a-z0-9-]+$/.test(i.id||'')).map(i=>{
+    const o={id:i.id,type:i.type};for(const k of F)o[k]=str(i[k]);
+    if(!/^#[0-9a-f]{6}$/i.test(o.color))o.color=PAL[0];
+    if(okImg(i.img))o.img=i.img;o.artTried=!!o.art;return o});
+  if(!items.length)return null;
+  return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
+    addedEden:true,addedChoke:true,addedViolator:true,violatorLinks:true};
+}
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)};
 
 $('tab-music').onclick=()=>{tab='music';render()};
@@ -383,6 +410,13 @@ ov.addEventListener('click',e=>{
   const rf=e.target.closest('#f-refind');if(rf){const o=S.items.find(x=>x.id===$('f').dataset.orig);if(o){rf.textContent='Recherche…';findArt({...o,title:$('f-title').value.trim()||o.title,by:$('f-by').value.trim()}).then(u=>{if(u){o.art=u;o.artTried=true;pendingImg='';o.img='';save();render();formBase={...formBase,art:u,img:''};prevUpd();toast('Pochette trouvée')}else toast('Rien trouvé, importe une image');rf.textContent='Retrouver automatiquement'})}return}
   if(e.target.closest('#f-noimg')){pendingImg='';prevUpd();return}
   const sw=e.target.closest('#sw button');if(sw){for(const b of $('sw').children)b.setAttribute('aria-pressed',b===sw);prevUpd();return}
+  if(e.target.closest('#exp')){const txt=JSON.stringify(S),ta=$('exp-txt');
+    const fall=()=>{ta.value=txt;ta.hidden=false;ta.focus();ta.select();toast('Sélectionne le texte et copie-le')};
+    try{navigator.clipboard.writeText(txt).then(()=>toast(`Collection copiée (${S.items.length} éléments)`),fall)}catch(err){fall()}return}
+  const ib=e.target.closest('#imp');if(ib){const d=parseColl($('imp-txt').value);
+    if(!d){toast('Ce texte n\'est pas une collection Étagère');return}
+    if(!ib.dataset.sure){ib.dataset.sure=1;ib.textContent=`Confirmer : ${d.items.length} éléments remplacent les ${S.items.length} actuels`;return}
+    S=d;save();render();close();toast('Collection importée');fillArt();return}
   if(e.target.closest('#reset')){S=JSON.parse(JSON.stringify(SAMPLE));save();render();close();toast('Exemples restaurés')}
 });
 ov.addEventListener('submit',e=>{
