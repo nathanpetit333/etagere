@@ -176,7 +176,7 @@ const SAMPLE={
   service:'ytm',letterboxd:'',wall:'vinyle-06',
   items:[
     {id:'vinyle-06',type:'music',title:'Take Me Back to Eden',by:'Sleep Token',year:2023,color:'#3f7d4e',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nfeZcBZ_whZMPXn8oF7unN3763k_SxzSo',spotify:'',fav:'Chokehold',favYtm:'https://music.youtube.com/watch?v=8kf0DpAwK1A',favSpotify:''},
-    {id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'',spotify:'',fav:'The Sweetest Perfection',favYtm:'',favSpotify:''},
+    {id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68',spotify:'',fav:'The Sweetest Perfection',favYtm:'https://music.youtube.com/watch?v=TvyuSvMKVCQ',favSpotify:''},
     {id:'vinyle-01',type:'music',title:'Random Access Memories',by:'Daft Punk',year:2013,color:'#e8c547',ytm:'',spotify:'',fav:'Touch',favYtm:'',favSpotify:''},
     {id:'vinyle-02',type:'music',title:'In Rainbows',by:'Radiohead',year:2007,color:'#ff6a3d',ytm:'',spotify:'',fav:'Weird Fishes/Arpeggi',favYtm:'',favSpotify:''},
     {id:'vinyle-03',type:'music',title:'Racine carrée',by:'Stromae',year:2013,color:'#ece6dc',ytm:'',spotify:'',fav:'Formidable',favYtm:'',favSpotify:''},
@@ -211,7 +211,8 @@ async function fillArt(){
   for(const it of S.items){if(picOf(it)||it.artTried)continue;const u=await findArt(it);it.art=u;it.artTried=true;save();render()}
 }
 /* one-time: add Violator to existing saves */
-if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'',spotify:'',fav:'The Sweetest Perfection',favYtm:'',favSpotify:''};if(S.items.some(i=>i.id===e.id))e.id='vinyle-violator-2';S.items.splice(1,0,e)}S.addedViolator=true}
+if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68',spotify:'',fav:'The Sweetest Perfection',favYtm:'https://music.youtube.com/watch?v=TvyuSvMKVCQ',favSpotify:''};if(S.items.some(i=>i.id===e.id))e.id='vinyle-violator-2';S.items.splice(1,0,e)}S.addedViolator=true}
+if(!S.violatorLinks){const e=S.items.find(i=>i.title==='Violator');if(e){if(!e.ytm)e.ytm='https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68';if(!e.favYtm)e.favYtm='https://music.youtube.com/watch?v=TvyuSvMKVCQ'}S.violatorLinks=true}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('Plus de place pour enregistrer les images'),0)}};
 let tab='music';
 const $=id=>document.getElementById(id);
