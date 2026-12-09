@@ -349,7 +349,7 @@ function settings(){
   open(`<div class="bar"><h3>Réglages</h3>${XB}</div>
   <form id="fs">
     <label>Service de musique en premier<select id="s-service"><option value="ytm"${S.service!=='spotify'?' selected':''}>YouTube Music</option><option value="spotify"${S.service==='spotify'?' selected':''}>Spotify</option></select></label>
-    <label>Quand je scanne un support<select id="s-direct"><option value="1"${S.direct!==false?' selected':''}>Lancer la musique directement</option><option value="0"${S.direct===false?' selected':''}>Afficher la fiche d'abord</option></select></label>
+    <label>Quand je scanne le support du bas<select id="s-direct"><option value="1"${S.direct!==false?' selected':''}>Lancer mon morceau préféré directement</option><option value="0"${S.direct===false?' selected':''}>Afficher la fiche d'abord</option></select></label>
     <label>Ton pseudo Letterboxd<input id="s-lb" autocapitalize="none" placeholder="pseudo" value="${esc(S.letterboxd)}"></label>
     <div class="row"><button type="button" class="btn" id="reset">Remettre les exemples</button><button class="btn pri">Enregistrer</button></div>
   </form>`);
@@ -415,7 +415,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contai
 const route=()=>{const h=location.hash.slice(1);if(!h.startsWith('t-'))return;const k=h.slice(2);
   if(k==='support-haut'||k==='support-bas'){tab='music';render();const w=wallItem();if(!w){pick();return}
     const trk=k==='support-bas';show(S.wall,trk?'track':'album',true);
-    if(S.direct!==false&&(!trk||w.fav)){const L=links(w),svc=order()[0],url=trk?L['fav'+svc[0].toUpperCase()+svc.slice(1)]:L[svc];
+    if(trk&&w.fav&&S.direct!==false){const L=links(w),svc=order()[0],url=L['fav'+svc[0].toUpperCase()+svc.slice(1)];
       history.replaceState(null,'',location.pathname+location.search);toast('Ouverture de '+nm[svc]+'…');setTimeout(()=>{location.href=url},350)}
     return}
   const it=S.items.find(i=>i.id===k);if(it){tab=it.type;render();show(it.id,'album',true)}};
