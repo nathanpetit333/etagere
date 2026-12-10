@@ -193,6 +193,54 @@ const SAMPLE={
   ]};
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
+/* automatic sync: the collection is one JSON file in a private GitHub repo, read and written with a token kept on this device only */
+const SKEY='etagere.sync';
+const Sync={
+  cfg:(()=>{try{return JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){return{}}})(),
+  t:0,busy:false,status:'',
+  on(){return!!(this.cfg.repo&&this.cfg.token)},
+  store(){try{localStorage.setItem(SKEY,JSON.stringify(this.cfg))}catch(e){}},
+  url(){return`https://api.github.com/repos/${this.cfg.repo}/contents/etagere.json`},
+  hdr(raw){return{Authorization:'Bearer '+this.cfg.token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}},
+  b64(str){const b=new TextEncoder().encode(str);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)},
+  unb64(b){const bin=atob(b.replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))},
+  say(t){this.status=t;const e=document.getElementById('sync-st');if(e)e.textContent=t},
+  async get(){
+    const r=await fetch(this.url(),{headers:this.hdr(),cache:'no-store'});
+    if(r.status===404)return{missing:true};
+    if(!r.ok)throw new Error(r.status===401?'Jeton refusé (vérifie-le ou recrée-le)':r.status===403?'Accès refusé au dépôt':'Erreur GitHub '+r.status);
+    const j=await r.json();let txt;
+    if(j.encoding==='base64'&&j.content)txt=this.unb64(j.content);
+    else{const r2=await fetch(this.url(),{headers:this.hdr(true),cache:'no-store'});if(!r2.ok)throw new Error('Erreur GitHub '+r2.status);txt=await r2.text()}
+    return{sha:j.sha,data:parseColl(txt)};
+  },
+  async put(retry){
+    const body={message:'Synchro Étagère',content:this.b64(JSON.stringify(S))};if(this.cfg.sha)body.sha=this.cfg.sha;
+    const r=await fetch(this.url(),{method:'PUT',headers:{...this.hdr(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if((r.status===409||r.status===422)&&!retry){const g=await this.get();this.cfg.sha=g.sha;return this.put(true)}
+    if(!r.ok)throw new Error(r.status===401?'Jeton refusé (vérifie-le ou recrée-le)':r.status===403||r.status===404?'Le jeton ne peut pas écrire dans ce dépôt':'Erreur GitHub '+r.status);
+    const j=await r.json();this.cfg.sha=j.content&&j.content.sha;this.cfg.synced=S.updatedAt||0;this.store();
+  },
+  time(){return new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})},
+  /* first=true when connecting: an existing online collection always wins over this device's */
+  async pull(first){
+    if(!this.on()||this.busy)return;this.busy=true;this.say('Synchronisation…');
+    try{
+      const g=await this.get();
+      if(g.missing){this.cfg.sha='';await this.put();this.say('Collection envoyée en ligne à '+this.time())}
+      else if(!g.data){throw new Error('Le fichier en ligne est illisible')}
+      else{
+        this.cfg.sha=g.sha;
+        const local=S.updatedAt||0,remote=g.data.updatedAt||0;
+        if(first||remote>local){S=Object.assign(g.data,{direct:g.data.direct});this.cfg.synced=remote;this.store();save(true);render();fillArt()}
+        else if(local>(this.cfg.synced||0)){await this.put()}
+        this.store();this.say('Synchronisé à '+this.time());
+      }
+    }catch(e){this.say('Pas synchronisé : '+e.message)}
+    this.busy=false;
+  },
+  later(){if(!this.on())return;clearTimeout(this.t);this.t=setTimeout(async()=>{if(this.busy){this.later();return}this.busy=true;this.say('Envoi…');try{await this.put();this.say('Synchronisé à '+this.time())}catch(e){this.say('Pas synchronisé : '+e.message)}this.busy=false},900)}
+};
 if(!S||!Array.isArray(S.items))S=JSON.parse(JSON.stringify(SAMPLE));
 /* older saves: two separate slots become one wall; sample albums get their sample favourite */
 if(!('wall' in S)){S.wall=(Array.isArray(S.slots)&&S.slots[0]&&S.slots[0].item)||SAMPLE.wall;delete S.slots}
@@ -212,12 +260,12 @@ async function findArt(it){
   return okArt(u)?u:'';
 }
 async function fillArt(){
-  for(const it of S.items){if(picOf(it)||it.artTried)continue;const u=await findArt(it);it.art=u;it.artTried=true;save();render()}
+  for(const it of S.items){if(picOf(it)||it.artTried)continue;const u=await findArt(it);it.art=u;it.artTried=true;save(true);render()}
 }
 /* one-time: add Violator to existing saves */
 if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68',spotify:'',fav:'The Sweetest Perfection',favYtm:'https://music.youtube.com/watch?v=TvyuSvMKVCQ',favSpotify:''};if(S.items.some(i=>i.id===e.id))e.id='vinyle-violator-2';S.items.splice(1,0,e)}S.addedViolator=true}
 if(!S.violatorLinks){const e=S.items.find(i=>i.title==='Violator');if(e){if(!e.ytm)e.ytm='https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68';if(!e.favYtm)e.favYtm='https://music.youtube.com/watch?v=TvyuSvMKVCQ'}S.violatorLinks=true}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('Plus de place pour enregistrer les images'),0)}};
+const save=local=>{if(!local)S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('Plus de place pour enregistrer les images'),0)}if(!local)Sync.later()};
 let tab='music';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -362,6 +410,17 @@ function settings(){
     <div class="row"><button type="button" class="btn" id="reset">Remettre les exemples</button><button class="btn pri">Enregistrer</button></div>
   </form>
   <section class="xfer">
+    <h3>Synchronisation automatique</h3>
+    ${Sync.on()?`<p class="sm">Connecté au dépôt <b>${esc(Sync.cfg.repo)}</b>. Tes changements sont envoyés tout seuls, et l'app récupère ceux de tes autres appareils à chaque ouverture.</p>
+    <p class="sm" id="sync-st">${esc(Sync.status||'')}</p>
+    <div class="row start"><button type="button" class="btn pri" id="sync-now">Synchroniser maintenant</button><button type="button" class="btn" id="sync-off">Déconnecter cet appareil</button></div>`
+    :`<p class="sm">Ta collection est rangée dans un dépôt GitHub privé. Le jeton reste sur cet appareil. À la connexion, la collection déjà en ligne remplace celle de cet appareil.</p>
+    <label>Dépôt privé<input id="sync-repo" autocapitalize="none" spellcheck="false" value="${esc(Sync.cfg.repo||'nathanpetit333/etagere-data')}"></label>
+    <label>Jeton GitHub<input id="sync-token" type="password" autocapitalize="none" spellcheck="false" placeholder="github_pat_…"></label>
+    <p class="sm" id="sync-st">${esc(Sync.status||'')}</p>
+    <div class="row start"><button type="button" class="btn pri" id="sync-on">Connecter</button></div>`}
+  </section>
+  <section class="xfer">
     <h3>Transférer ma collection</h3>
     <p class="sm">Pour retrouver la même étagère sur un autre appareil : copie ta collection ici, envoie-la-toi (Notes, message, mail), puis colle-la dans l'app de l'autre appareil. Elle remplace la collection de cet appareil.</p>
     <div class="row start"><button type="button" class="btn pri" id="exp">Copier ma collection</button></div>
@@ -384,7 +443,7 @@ function parseColl(txt){
     if(okImg(i.img))o.img=i.img;o.artTried=!!o.art;return o});
   if(!items.length)return null;
   return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
-    addedEden:true,addedChoke:true,addedViolator:true,violatorLinks:true};
+    addedEden:true,addedChoke:true,addedViolator:true,violatorLinks:true,updatedAt:Number(d.updatedAt)||0};
 }
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)};
 
@@ -410,6 +469,11 @@ ov.addEventListener('click',e=>{
   const rf=e.target.closest('#f-refind');if(rf){const o=S.items.find(x=>x.id===$('f').dataset.orig);if(o){rf.textContent='Recherche…';findArt({...o,title:$('f-title').value.trim()||o.title,by:$('f-by').value.trim()}).then(u=>{if(u){o.art=u;o.artTried=true;pendingImg='';o.img='';save();render();formBase={...formBase,art:u,img:''};prevUpd();toast('Pochette trouvée')}else toast('Rien trouvé, importe une image');rf.textContent='Retrouver automatiquement'})}return}
   if(e.target.closest('#f-noimg')){pendingImg='';prevUpd();return}
   const sw=e.target.closest('#sw button');if(sw){for(const b of $('sw').children)b.setAttribute('aria-pressed',b===sw);prevUpd();return}
+  if(e.target.closest('#sync-on')){const repo=$('sync-repo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,''),token=$('sync-token').value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){Sync.say('Indique le dépôt (nom/depot) et colle le jeton.');return}
+    Sync.cfg={repo,token};Sync.store();Sync.pull(true).then(()=>{if(/^Pas/.test(Sync.status)){const st=Sync.status;Sync.cfg={repo};Sync.store();settings();Sync.say(st)}else{settings();toast('Synchronisation activée')}});return}
+  if(e.target.closest('#sync-now')){Sync.pull(false);return}
+  if(e.target.closest('#sync-off')){Sync.cfg={repo:Sync.cfg.repo};Sync.status='';Sync.store();settings();toast('Appareil déconnecté');return}
   if(e.target.closest('#exp')){const txt=JSON.stringify(S),ta=$('exp-txt');
     const fall=()=>{ta.value=txt;ta.hidden=false;ta.focus();ta.select();toast('Sélectionne le texte et copie-le')};
     try{navigator.clipboard.writeText(txt).then(()=>toast(`Collection copiée (${S.items.length} éléments)`),fall)}catch(err){fall()}return}
@@ -457,8 +521,10 @@ const route=()=>{const h=location.hash.slice(1);if(!h.startsWith('t-'))return;co
       history.replaceState(null,'',location.pathname+location.search);toast('Ouverture de '+nm[svc]+'…');setTimeout(()=>{location.href=url},350)}
     return}
   const it=S.items.find(i=>i.id===k);if(it){tab=it.type;render();show(it.id,'album',true)}};
-render();route();fillArt();
-window.addEventListener('hashchange',route);
+render();
+if(Sync.on()){Promise.race([Sync.pull(false),new Promise(r=>setTimeout(r,3000))]).then(()=>{render();route();fillArt()})}else{route();fillArt()}
+window.addEventListener('hashchange',()=>{if(Sync.on())Promise.race([Sync.pull(false),new Promise(r=>setTimeout(r,3000))]).then(route);else route()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.pull(false)});
 }
 </script>
 </body>
