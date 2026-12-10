@@ -51,6 +51,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .ledge .th{all:unset;cursor:pointer;display:block;position:relative;padding:7px 0}
 .ledge .th::before,.ledge .th::after{content:"";position:absolute;left:18%;right:18%;height:9px;background:#050506;border-radius:2px;box-shadow:0 2px 3px #0008;z-index:2}
 .ledge .th::before{top:0}.ledge .th::after{bottom:0}
+.ledge .th.dk::before,.ledge .th.dk::after{background:#6e6a72;box-shadow:0 2px 3px #0008,inset 0 1px 0 #ffffff30}
 .ledge .th svg{display:block;width:100%;height:auto;border-radius:2px}
 .ledge .th.none{aspect-ratio:1;border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--mute)}
 .ledge b{display:block;font:700 20px/1.15 Archivo,sans-serif;letter-spacing:-.01em}
@@ -310,6 +311,16 @@ const links=it=>{
     review:it.review||(u?`https://letterboxd.com/${q(u)}/film/${q(it.slug||'')}/`:'https://letterboxd.com/search/'+q(it.title)+'/')};
 };
 
+/* the wall's black supports turn grey when the cover is dark where they hold it (top and bottom edges) */
+const darkMemo={};
+function darkEdges(src){
+  if(src in darkMemo)return Promise.resolve(darkMemo[src]);
+  return new Promise(res=>{const im=new Image();if(!src.startsWith('data:'))im.crossOrigin='anonymous';
+    im.onload=()=>{let d=false;try{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(im,0,0,40,40);
+      const px=[...x.getImageData(0,0,40,6).data,...x.getImageData(0,34,40,6).data];let L=0;
+      for(let i=0;i<px.length;i+=4)L+=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];d=L/(px.length/4)<60}catch(e){d=true}
+      darkMemo[src]=d;res(d)};
+    im.onerror=()=>{darkMemo[src]=true;res(true)};im.src=src})}
 function render(){
   $('tab-music').setAttribute('aria-pressed',tab==='music');
   $('tab-film').setAttribute('aria-pressed',tab==='film');
@@ -319,6 +330,9 @@ function render(){
     <b>${w?esc(w.title):'Aucun vinyle'}</b>${w?`<span class="sm">${esc(w.by)}</span>`:''}
     <div class="tags"><button data-wall="album"><small>${NFC.replace('#ece6dc','currentColor')}Support du haut</small>Album entier</button><button data-wall="track"><small>${NFC.replace('#ece6dc','currentColor')}Support du bas</small>${w&&w.fav?esc(w.fav):'Morceau préféré'}</button></div>
     <button class="chg" data-pick="1">Changer de vinyle</button></div></div>`;
+  if(w){const th=$('wall').querySelector('.th'),pic=picOf(w);
+    if(!pic)th.classList.add('dk');
+    else darkEdges(pic).then(d=>{if(th.isConnected&&d)th.classList.add('dk')})}
   const list=S.items.filter(i=>i.type===tab);
   const ar=tab==='music'?'1':'2/3';
   $('shelf').innerHTML=list.map(it=>`<div class="slot"><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b>${esc(it.title)}</b><span>${it.type==='music'&&it.fav?'★ '+esc(it.fav):esc(it.by)+' · '+esc(it.year)}</span></div></div>`).join('')
