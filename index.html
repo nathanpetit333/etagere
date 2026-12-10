@@ -330,12 +330,16 @@ function coverPalette(it){
   if(palMemo[src])return Promise.resolve(palMemo[src]);
   return new Promise(res=>{const im=new Image();if(!src.startsWith('data:'))im.crossOrigin='anonymous';
     im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=48;const x=c.getContext('2d');x.drawImage(im,0,0,48,48);
-      const d=x.getImageData(0,0,48,48).data,bins={};let ar=0,ag=0,ab=0,n=0;
-      for(let i=0;i<d.length;i+=4){const[h,s,l]=rgb2hsl(d[i],d[i+1],d[i+2]);ar+=d[i];ag+=d[i+1];ab+=d[i+2];n++;
+      const d=x.getImageData(0,0,48,48).data,bins={};let ar=0,ag=0,ab=0,n=0,lr=0,lg=0,lb=0,ln=0;
+      for(let i=0;i<d.length;i+=4){const[h,s,l]=rgb2hsl(d[i],d[i+1],d[i+2]);ar+=d[i];ag+=d[i+1];ab+=d[i+2];n++;if(l>62){lr+=d[i];lg+=d[i+1];lb+=d[i+2];ln++}
         if(s<28||l<18||l>88)continue;const k=Math.round(h/20)%18,w=s*(1-Math.abs(l-50)/50);
-        const bn=bins[k]||(bins[k]={w:0,x:0,y:0,s:0,l:0}),a=h*Math.PI/180;bn.w+=w;bn.x+=Math.cos(a)*w;bn.y+=Math.sin(a)*w;bn.s+=s*w;bn.l+=l*w}
+        const bn=bins[k]||(bins[k]={w:0,c:0,x:0,y:0,s:0,l:0}),a=h*Math.PI/180;bn.w+=w;bn.c++;bn.x+=Math.cos(a)*w;bn.y+=Math.sin(a)*w;bn.s+=s*w;bn.l+=l*w}
       const base=rgb2hsl(ar/n,ag/n,ab/n),best=Object.values(bins).sort((a,b)=>b.w-a.w)[0];
       if(best)best.h=(Math.atan2(best.y,best.x)*180/Math.PI+360)%360*best.w; /* circular mean: reds on both sides of 0° stay red */
+      /* almost no colour (cream and ink, black and white): keep the cover's own light tone as the accent */
+      if(!best||best.c/n<.05){const lt=ln>n*.08?rgb2hsl(lr/ln,lg/ln,lb/ln):[base[0],0,82];
+        const t={bg:hsl(lt[0],Math.min(lt[1],14),7),panel:hsl(lt[0],Math.min(lt[1],12),11),line:hsl(lt[0],Math.min(lt[1],10),21),acc:hsl(lt[0],Math.min(lt[1],30),Math.max(lt[2],78)),ink:'#14110f'};
+        palMemo[src]=t;res(t);return}
       const t=best&&best.w>40?makeTheme([best.h/best.w,best.s/best.w,best.l/best.w],best.w>200?[best.h/best.w,base[1]]:base):makeTheme(hex2hsl(it.color||'#ff6a3d'),base);
       palMemo[src]=t;res(t)}catch(e){res(fall())}};
     im.onerror=()=>res(fall());im.src=src})}
