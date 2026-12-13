@@ -399,7 +399,7 @@ function show(id,mode,scanned){
     chip=onWall?'Support du bas':'Morceau préféré';
     if(it.fav){
       head=`<p class="kick">${STAR}Mon morceau préféré</p><h2>${esc(it.fav)}</h2><p class="by">${esc(it.by)} · extrait de ${esc(it.title)}</p>`;
-      acts=order().map((k,i)=>{const key='fav'+k[0].toUpperCase()+k.slice(1);return `<a class="btn ${i?'':'pri'}" href="${esc(L[key])}" target="_blank" rel="noopener">Écouter sur ${nm[k]}<small>${it[key]?'lien direct':'recherche'}</small></a>`}).join('')
+      acts=order().map((k,i)=>{const key='fav'+k[0].toUpperCase()+k.slice(1);return `<a class="btn ${i?'':'pri'}" href="${esc(L[key])}" target="_blank" rel="noopener">Écouter sur ${nm[k]}</a>`}).join('')
         +`<button class="btn ghost" data-mode="album" data-it="${esc(it.id)}">Écouter l'album entier<small>album</small></button>`;
     }else{
       head=`<p class="kick">${STAR}Mon morceau préféré</p><h2>Pas encore choisi</h2><p class="by">${esc(it.title)} · ${esc(it.by)}</p>`;
@@ -408,7 +408,7 @@ function show(id,mode,scanned){
   }else{
     chip=onWall?'Support du haut':'Album';
     head=`<h2>${esc(it.title)}</h2><p class="by">${esc(it.by)} · ${esc(it.year)}</p>`;
-    acts=order().map((k,i)=>`<a class="btn ${i?'':'pri'}" href="${esc(L[k])}" target="_blank" rel="noopener">Écouter l'album sur ${nm[k]}<small>${it[k]?'lien direct':'recherche'}</small></a>`).join('')
+    acts=order().map((k,i)=>`<a class="btn ${i?'':'pri'}" href="${esc(L[k])}" target="_blank" rel="noopener">Écouter l'album sur ${nm[k]}</a>`).join('')
       +`<button class="btn ghost" data-mode="track" data-it="${esc(it.id)}"><span>${STAR}${it.fav?esc(it.fav):'Choisir mon morceau préféré'}</span><small>morceau préféré</small></button>`;
   }
   const wallBits=m?(onWall?`<div class="onwall"><button class="chg" data-pick="1">Changer le vinyle au mur</button></div>`:`<div class="onwall"><button class="chg" data-put="${esc(it.id)}">Mettre ce vinyle au mur</button></div>`):'';
