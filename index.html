@@ -78,7 +78,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .tags small svg{width:13px;height:13px;flex:none}
 .kick{display:flex;align-items:center;gap:6px;color:var(--acc);font-weight:600;font-size:14px;margin:0 0 6px}
 .star{width:15px;height:15px;flex:none;color:var(--acc)}
-.btn span{display:flex;align-items:center;gap:8px}
+.btn span{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .btn.ghost{background:none}
 .trk .disc{animation-duration:.6s}
 .chg{background:none;border:1px solid var(--line);border-radius:999px;padding:0 14px;height:36px;margin-top:6px;cursor:pointer;font-size:14px}
@@ -111,7 +111,7 @@ h2{font:800 clamp(28px,4.4vw,40px)/1.05 Archivo,sans-serif;letter-spacing:-.02em
 .by{color:var(--mute);margin:0 0 20px}
 .acts{display:grid;gap:10px}
 .btn{text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink);font-weight:600;cursor:pointer}
-.btn small{white-space:nowrap;font-weight:400;color:var(--mute);font-size:13px}
+.btn small{flex:none;white-space:nowrap;font-weight:400;color:var(--mute);font-size:13px}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .btn.pri small{color:var(--acc-ink);opacity:.72}
 .btn:hover{filter:brightness(1.1)}
