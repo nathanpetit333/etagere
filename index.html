@@ -267,7 +267,7 @@ async function fillArt(){
 /* one-time: add Violator to existing saves */
 if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68',spotify:'',fav:'The Sweetest Perfection',favYtm:'https://music.youtube.com/watch?v=TvyuSvMKVCQ',favSpotify:''};if(S.items.some(i=>i.id===e.id))e.id='vinyle-violator-2';S.items.splice(1,0,e)}S.addedViolator=true}
 /* albums I asked to add: added once to existing collections (also right after an online collection is adopted), then synced */
-const MINE=[{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
+const MINE=[{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#6c8cff',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
 /* links I sent later: filled in once, only where the field is still empty */
 const PATCHES=[{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
 function addMine(){let ch=false;S.added=S.added||[];
@@ -585,7 +585,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contai
 const route=()=>{const h=location.hash.slice(1);if(!h.startsWith('t-'))return;const k=h.slice(2);
   if(k==='support-haut'||k==='support-bas'){tab='music';render();const w=wallItem();if(!w){pick();return}
     const trk=k==='support-bas';show(S.wall,trk?'track':'album',true);
-    if(trk&&w.fav&&S.direct!==false){const L=links(w),svc=order()[0],url=L['fav'+svc[0].toUpperCase()+svc.slice(1)];
+    const fk='fav'+order()[0][0].toUpperCase()+order()[0].slice(1);
+    if(trk&&(w.fav||w[fk])&&S.direct!==false){const L=links(w),svc=order()[0],url=L[fk];
       history.replaceState(null,'',location.pathname+location.search);toast('Ouverture de '+nm[svc]+'…');setTimeout(()=>{location.href=url},350)}
     return}
   const it=S.items.find(i=>i.id===k);if(it){tab=it.type;render();show(it.id,'album',true)}};
