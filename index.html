@@ -286,7 +286,7 @@ if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vin
 /* albums I asked to add: added once to existing collections (also right after an online collection is adopted), then synced */
 const MINE=[{id:'vinyle-highway-to-hell',type:'music',title:'Highway to Hell',by:'AC/DC',year:1979,color:'#d0182c',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_ljCzkwI83r25upN0GqTnL0pSlKu5V7Es8',spotify:'',fav:'Highway to Hell',favYtm:'https://music.youtube.com/watch?v=ikFFVfObwss&list=OLAK5uy_ljCzkwI83r25upN0GqTnL0pSlKu5V7Es8',favSpotify:''},{id:'vinyle-death-stranding',type:'music',title:'Death Stranding (Songs From The Video Game)',by:'Artistes variés',year:2019,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mypM0V8QnsGjXK3_ezIYioNwgOzyKgUxM',spotify:'',fav:"Don't Be So Serious",favYtm:'https://music.youtube.com/watch?v=D56XxiS_pJ0',favSpotify:'https://open.spotify.com/search/Don%27t%20Be%20So%20Serious%20Low%20Roar'},{id:'vinyle-year-of-the-katt',type:'music',title:'Year of the Katt',by:'Mari Kattman',year:'',color:'#d65db1',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lypSe5lECXhTYb6vIrdJNNXJJV4obputE',spotify:'',fav:'Typical Girl',favYtm:'https://music.youtube.com/watch?v=DUTW75qlEyc',favSpotify:''},{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#f2a0b8',ownTheme:true,art:'covers/sweetboy.jpg',artTried:true,ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'Roommate',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
 /* links I sent later: filled in once, only where the field is still empty */
-const PATCHES=[{key:'sofad-mauve',title:'Songs of Faith and Devotion',force:{color:'#9a6fd1'}},{key:'sweetboy-rose',title:'Sweetboy',force:{color:'#f2a0b8',ownTheme:true}},{key:'sweetboy-fav',title:'Sweetboy',set:{fav:'Roommate'}},{key:'sweetboy-cover',title:'Sweetboy',force:{art:'covers/sweetboy.jpg',artTried:true}},{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'ds-ytm',title:'Death Stranding (Songs From The Video Game)',swap:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mypM0V8QnsGjXK3_ezIYioNwgOzyKgUxM',favYtm:'https://music.youtube.com/watch?v=D56XxiS_pJ0'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
+const PATCHES=[{key:'sofad-sup',title:'Songs of Faith and Devotion',force:{sup:'noir'}},{key:'sofad-mauve',title:'Songs of Faith and Devotion',force:{color:'#9a6fd1'}},{key:'sweetboy-rose',title:'Sweetboy',force:{color:'#f2a0b8',ownTheme:true}},{key:'sweetboy-fav',title:'Sweetboy',set:{fav:'Roommate'}},{key:'sweetboy-cover',title:'Sweetboy',force:{art:'covers/sweetboy.jpg',artTried:true}},{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'ds-ytm',title:'Death Stranding (Songs From The Video Game)',swap:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mypM0V8QnsGjXK3_ezIYioNwgOzyKgUxM',favYtm:'https://music.youtube.com/watch?v=D56XxiS_pJ0'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
 function addMine(){let ch=false;S.added=S.added||[];
   for(const m of MINE){if(S.added.includes(m.id))continue;S.added.push(m.id);ch=true;
     if(!S.items.some(i=>i.title.toLowerCase()===m.title.toLowerCase()&&i.by.toLowerCase()===m.by.toLowerCase())){const e={...m};if(S.items.some(i=>i.id===e.id))e.id+='-2';const k=S.items.filter(i=>i.type==='music').length;S.items.splice(Math.min(k,2),0,e)}}
@@ -403,8 +403,8 @@ function render(){
     <b>${w?esc(w.title):'Aucun vinyle'}</b>${w?`<span class="sm">${esc(w.by)}</span>`:''}
     <div class="tags"><button data-wall="album"><small>${NFC.replace('#ece6dc','currentColor')}Support du haut</small>Album entier</button><button data-wall="track"><small>${NFC.replace('#ece6dc','currentColor')}Support du bas</small>${w&&w.fav?esc(w.fav):'Morceau préféré'}</button></div>
     <button class="chg" data-pick="1">Changer de vinyle</button></div></div>`;
-  if(w){const th=$('wall').querySelector('.th'),pic=picOf(w);
-    if(!pic)th.classList.add('dk');
+  if(w&&w.sup!=='noir'){const th=$('wall').querySelector('.th'),pic=picOf(w);
+    if(!pic||w.sup==='gris')th.classList.add('dk');
     else darkEdges(pic).then(d=>{if(th.isConnected&&d)th.classList.add('dk')})}
   const list=S.items.filter(i=>i.type===tab);
   const ar=tab==='music'?'1':'2/3';
@@ -475,7 +475,7 @@ function form(it){
   <form id="f" data-orig="${esc(n?'':it.id)}" data-type="${type}">
     <div class="imgrow"><div class="prev ${m?'':'film'}" id="f-prev">${prevHtml(it)}</div><div><label for="f-img">${m?'Pochette':'Affiche'}</label><p class="sm">Trouvée automatiquement quand c'est possible. Sinon, importe une photo ou une capture d'écran.</p><div class="sw"><label class="chg up">Choisir une image<input id="f-img" type="file" accept="image/*"></label><button type="button" class="chg" id="f-noimg"${okImg(it.img)?'':' hidden'}>Retirer l'image</button>${n?'':`<button type="button" class="chg" id="f-refind">Retrouver automatiquement</button>`}</div></div></div>
     <div><label>Couleur</label><p class="sm" id="f-colhelp">${colHelp(m,okImg(it.img))}</p><div class="sw" id="sw">${PAL.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${c===it.color}"></button>`).join('')}</div>
-      ${m?`<label class="chk"><input type="checkbox" id="f-own"${it.ownTheme?' checked':''}> Utiliser cette couleur pour toute l'app quand l'album est au mur (au lieu des couleurs tirées de la pochette)</label>`:''}</div>
+      ${m?`<label class="chk"><input type="checkbox" id="f-own"${it.ownTheme?' checked':''}> Utiliser cette couleur pour toute l'app quand l'album est au mur (au lieu des couleurs tirées de la pochette)</label><label>Supports au mur<select id="f-sup"><option value=""${!it.sup?' selected':''}>Automatique (gris si la pochette est noire)</option><option value="noir"${it.sup==='noir'?' selected':''}>Toujours noirs</option><option value="gris"${it.sup==='gris'?' selected':''}>Toujours gris</option></select></label>`:''}</div>
     <label>Titre<input id="f-title" required value="${esc(it.title)}"></label>
     <div class="two"><label>${m?'Artiste':'Réalisateur·rice'}<input id="f-by" value="${esc(it.by)}"></label><label>Année<input id="f-year" inputmode="numeric" value="${esc(it.year)}"></label></div>
     ${m?`<label>Mon morceau préféré<input id="f-fav" placeholder="Titre du morceau" value="${esc(it.fav)}"></label>
@@ -532,7 +532,7 @@ function parseColl(txt){
   const items=d.items.filter(i=>i&&(i.type==='music'||i.type==='film')&&/^[a-z0-9-]+$/.test(i.id||'')).map(i=>{
     const o={id:i.id,type:i.type};for(const k of F)o[k]=str(i[k]);
     if(!/^#[0-9a-f]{6}$/i.test(o.color))o.color=PAL[0];
-    if(okImg(i.img))o.img=i.img;o.ownTheme=i.ownTheme===true;o.artTried=!!o.art;return o});
+    if(okImg(i.img))o.img=i.img;o.ownTheme=i.ownTheme===true;o.sup=i.sup==='noir'||i.sup==='gris'?i.sup:'';o.artTried=!!o.art;return o});
   if(!items.length)return null;
   return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,tint:d.tint!==false,added:Array.isArray(d.added)?d.added.filter(x=>typeof x==='string'):[],letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
     addedEden:true,addedChoke:true,addedViolator:true,violatorLinks:true,updatedAt:Number(d.updatedAt)||0};
@@ -600,7 +600,7 @@ ov.addEventListener('submit',e=>{
   if(S.items.some(i=>i.id===id&&i.id!==orig)){toast('Cet identifiant existe déjà');return}
   const col=[...$('sw').children].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.c||PAL[0];
   const old=S.items.find(x=>x.id===orig)||{};
-  const it={id,type,title:v('f-title'),by:v('f-by'),year:v('f-year'),color:col,img:pendingImg,art:old.art||'',artTried:!!old.artTried,ownTheme:!!$('f-own')?.checked};
+  const it={id,type,title:v('f-title'),by:v('f-by'),year:v('f-year'),color:col,img:pendingImg,art:old.art||'',artTried:!!old.artTried,ownTheme:!!$('f-own')?.checked,sup:$('f-sup')?.value||''};
   if(old.title!==it.title||old.by!==it.by){it.art='';it.artTried=false}
   if(type==='music'){it.ytm=v('f-ytm');it.spotify=v('f-spotify');it.fav=v('f-fav');it.favYtm=v('f-favYtm');it.favSpotify=v('f-favSpotify')}else{it.trailer=v('f-trailer');it.slug=v('f-slug');it.review=v('f-review')}
   const i=S.items.findIndex(x=>x.id===orig);
