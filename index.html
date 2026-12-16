@@ -114,6 +114,8 @@ input,select{height:46px;border-radius:10px;border:1px solid var(--line);backgro
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .row{display:flex;gap:10px;justify-content:end;margin-top:6px;flex-wrap:wrap}
 .row.start{justify-content:start}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;color:var(--ink);font-size:14px;line-height:1.4}
+.chk input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--acc)}
 .xfer{display:grid;gap:12px;margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
 .xfer .sm{margin:0;font-size:14px}
 textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:10px 12px;font:13px/1.4 ui-monospace,monospace;color:var(--ink);resize:vertical}
@@ -177,7 +179,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
 <script>
 {
 const KEY='etagere.v1';
-const PAL=['#ff6a3d','#d0182c','#e8c547','#5fb3a1','#6c8cff','#d65db1','#ece6dc','#9b6b4a','#3f7d4e'];
+const PAL=['#ff6a3d','#d0182c','#f2a0b8','#e8c547','#5fb3a1','#6c8cff','#d65db1','#ece6dc','#9b6b4a','#3f7d4e'];
 const SAMPLE={
   service:'ytm',letterboxd:'',wall:'vinyle-06',
   items:[
@@ -267,9 +269,9 @@ async function fillArt(){
 /* one-time: add Violator to existing saves */
 if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68',spotify:'',fav:'The Sweetest Perfection',favYtm:'https://music.youtube.com/watch?v=TvyuSvMKVCQ',favSpotify:''};if(S.items.some(i=>i.id===e.id))e.id='vinyle-violator-2';S.items.splice(1,0,e)}S.addedViolator=true}
 /* albums I asked to add: added once to existing collections (also right after an online collection is adopted), then synced */
-const MINE=[{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#6c8cff',art:'covers/sweetboy.jpg',artTried:true,ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'Roommate',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
+const MINE=[{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#f2a0b8',ownTheme:true,art:'covers/sweetboy.jpg',artTried:true,ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'Roommate',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
 /* links I sent later: filled in once, only where the field is still empty */
-const PATCHES=[{key:'sweetboy-fav',title:'Sweetboy',set:{fav:'Roommate'}},{key:'sweetboy-cover',title:'Sweetboy',force:{art:'covers/sweetboy.jpg',artTried:true}},{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
+const PATCHES=[{key:'sweetboy-rose',title:'Sweetboy',force:{color:'#f2a0b8',ownTheme:true}},{key:'sweetboy-fav',title:'Sweetboy',set:{fav:'Roommate'}},{key:'sweetboy-cover',title:'Sweetboy',force:{art:'covers/sweetboy.jpg',artTried:true}},{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
 function addMine(){let ch=false;S.added=S.added||[];
   for(const m of MINE){if(S.added.includes(m.id))continue;S.added.push(m.id);ch=true;
     if(!S.items.some(i=>i.title.toLowerCase()===m.title.toLowerCase()&&i.by.toLowerCase()===m.by.toLowerCase())){const e={...m};if(S.items.some(i=>i.id===e.id))e.id+='-2';const k=S.items.filter(i=>i.type==='music').length;S.items.splice(Math.min(k,2),0,e)}}
@@ -330,7 +332,7 @@ function rgb2hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.mi
   if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s*100,l*100]}
 function hex2hsl(x){return rgb2hsl(parseInt(x.slice(1,3),16),parseInt(x.slice(3,5),16),parseInt(x.slice(5,7),16))}
 function makeTheme(accHsl,baseHsl){
-  let[h,s,l]=accHsl;s=Math.max(s,55);l=Math.min(Math.max(l,52),68);
+  let[h,s,l]=accHsl;s=Math.max(s,45);l=Math.min(Math.max(l+8,52),74);
   const[bh,bs0]=baseHsl||accHsl,bs=Math.min(bs0,38);
   return{bg:hsl(bh,bs,7),panel:hsl(bh,bs,11),line:hsl(bh,Math.min(bs,25),21),acc:hsl(h,s,l),ink:l>60||(h>40&&h<200)?'#14110f':'#fff7f2'};
 }
@@ -356,8 +358,9 @@ function coverPalette(it){
 const DEF={bg:'#111012',panel:'#1a181b',line:'#2b282c',acc:'#ff6a3d',ink:'#1a0d07'};
 let themeFor='';
 function applyTheme(it){
-  const key=it?it.id+'|'+picOf(it)+'|'+it.color:'';themeFor=key;
+  const key=it?it.id+'|'+picOf(it)+'|'+it.color+'|'+!!it.ownTheme:'';themeFor=key;
   if(!it||S.tint===false){setTheme(DEF);return}
+  if(it.ownTheme&&/^#[0-9a-f]{6}$/i.test(it.color||'')){setTheme(makeTheme(hex2hsl(it.color)));return}
   coverPalette(it).then(t=>{if(themeFor===key)setTheme(t)})}
 function setTheme(t){const st=document.documentElement.style;st.setProperty('--bg',t.bg);st.setProperty('--panel',t.panel);st.setProperty('--line',t.line);st.setProperty('--acc',t.acc);st.setProperty('--acc-ink',t.ink);
   const m=document.getElementById('tc');if(m)m.content=getComputedStyle(document.body).backgroundColor||t.bg}
@@ -451,7 +454,8 @@ function form(it){
   open(`<div class="bar"><h3>${n?'Ajouter':'Modifier'} ${m?'un album':'un film'}</h3>${XB}</div>
   <form id="f" data-orig="${esc(n?'':it.id)}" data-type="${type}">
     <div class="imgrow"><div class="prev ${m?'':'film'}" id="f-prev">${prevHtml(it)}</div><div><label for="f-img">${m?'Pochette':'Affiche'}</label><p class="sm">Trouvée automatiquement quand c'est possible. Sinon, importe une photo ou une capture d'écran.</p><div class="sw"><label class="chg up">Choisir une image<input id="f-img" type="file" accept="image/*"></label><button type="button" class="chg" id="f-noimg"${okImg(it.img)?'':' hidden'}>Retirer l'image</button>${n?'':`<button type="button" class="chg" id="f-refind">Retrouver automatiquement</button>`}</div></div></div>
-    <div><label>Couleur</label><p class="sm" id="f-colhelp">${colHelp(m,okImg(it.img))}</p><div class="sw" id="sw">${PAL.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${c===it.color}"></button>`).join('')}</div></div>
+    <div><label>Couleur</label><p class="sm" id="f-colhelp">${colHelp(m,okImg(it.img))}</p><div class="sw" id="sw">${PAL.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${c===it.color}"></button>`).join('')}</div>
+      ${m?`<label class="chk"><input type="checkbox" id="f-own"${it.ownTheme?' checked':''}> Utiliser cette couleur pour toute l'app quand l'album est au mur (au lieu des couleurs tirées de la pochette)</label>`:''}</div>
     <label>Titre<input id="f-title" required value="${esc(it.title)}"></label>
     <div class="two"><label>${m?'Artiste':'Réalisateur·rice'}<input id="f-by" value="${esc(it.by)}"></label><label>Année<input id="f-year" inputmode="numeric" value="${esc(it.year)}"></label></div>
     ${m?`<label>Mon morceau préféré<input id="f-fav" placeholder="Titre du morceau" value="${esc(it.fav)}"></label>
@@ -508,7 +512,7 @@ function parseColl(txt){
   const items=d.items.filter(i=>i&&(i.type==='music'||i.type==='film')&&/^[a-z0-9-]+$/.test(i.id||'')).map(i=>{
     const o={id:i.id,type:i.type};for(const k of F)o[k]=str(i[k]);
     if(!/^#[0-9a-f]{6}$/i.test(o.color))o.color=PAL[0];
-    if(okImg(i.img))o.img=i.img;o.artTried=!!o.art;return o});
+    if(okImg(i.img))o.img=i.img;o.ownTheme=i.ownTheme===true;o.artTried=!!o.art;return o});
   if(!items.length)return null;
   return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,tint:d.tint!==false,added:Array.isArray(d.added)?d.added.filter(x=>typeof x==='string'):[],letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
     addedEden:true,addedChoke:true,addedViolator:true,violatorLinks:true,updatedAt:Number(d.updatedAt)||0};
@@ -559,7 +563,7 @@ ov.addEventListener('submit',e=>{
   if(S.items.some(i=>i.id===id&&i.id!==orig)){toast('Cet identifiant existe déjà');return}
   const col=[...$('sw').children].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.c||PAL[0];
   const old=S.items.find(x=>x.id===orig)||{};
-  const it={id,type,title:v('f-title'),by:v('f-by'),year:v('f-year'),color:col,img:pendingImg,art:old.art||'',artTried:!!old.artTried};
+  const it={id,type,title:v('f-title'),by:v('f-by'),year:v('f-year'),color:col,img:pendingImg,art:old.art||'',artTried:!!old.artTried,ownTheme:!!$('f-own')?.checked};
   if(old.title!==it.title||old.by!==it.by){it.art='';it.artTried=false}
   if(type==='music'){it.ytm=v('f-ytm');it.spotify=v('f-spotify');it.fav=v('f-fav');it.favYtm=v('f-favYtm');it.favSpotify=v('f-favSpotify')}else{it.trailer=v('f-trailer');it.slug=v('f-slug');it.review=v('f-review')}
   const i=S.items.findIndex(x=>x.id===orig);
