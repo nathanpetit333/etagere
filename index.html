@@ -366,10 +366,12 @@ function darkEdges(src){
   if(src in darkMemo)return Promise.resolve(darkMemo[src]);
   return new Promise(res=>{const im=new Image();if(!src.startsWith('data:'))im.crossOrigin='anonymous';
     im.onload=()=>{let d=false;try{const c=document.createElement('canvas');c.width=c.height=40;const x=c.getContext('2d');x.drawImage(im,0,0,40,40);
-      const px=[...x.getImageData(0,0,40,6).data,...x.getImageData(0,34,40,6).data];let L=0;
-      for(let i=0;i<px.length;i+=4)L+=.2126*px[i]+.7152*px[i+1]+.0722*px[i+2];d=L/(px.length/4)<60}catch(e){d=true}
+      /* only where the supports sit (middle of the top and bottom edges), and only when it is really black */
+      const lum=a=>{let L=0;for(let i=0;i<a.length;i+=4)L+=.2126*a[i]+.7152*a[i+1]+.0722*a[i+2];return L/(a.length/4)};
+      const top=lum(x.getImageData(7,0,26,4).data),bot=lum(x.getImageData(7,36,26,4).data);
+      d=top<38&&bot<38}catch(e){d=false}
       darkMemo[src]=d;res(d)};
-    im.onerror=()=>{darkMemo[src]=true;res(true)};im.src=src})}
+    im.onerror=()=>{darkMemo[src]=false;res(false)};im.src=src})}
 function render(){
   if(!ov.classList.contains('on'))applyTheme(wallItem());
   $('tab-music').setAttribute('aria-pressed',tab==='music');
