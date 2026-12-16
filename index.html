@@ -149,6 +149,7 @@ textarea{width:100%;min-height:90px;border-radius:10px;border:1px solid var(--li
 .up:focus-within{outline:2px solid var(--acc);outline-offset:2px}
 .imgrow .sm{margin:2px 0 8px}
 .sw button{width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.sw button[data-c="#2e2d32"]:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px #ffffff30}
 .sw button[aria-pressed=true]{border-color:var(--ink)}
 h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -194,7 +195,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
 <script>
 {
 const KEY='etagere.v1';
-const PAL=['#ff6a3d','#d0182c','#f2a0b8','#e8c547','#5fb3a1','#6c8cff','#d65db1','#9a6fd1','#ece6dc','#9b6b4a','#3f7d4e'];
+const PAL=['#ff6a3d','#d0182c','#f2a0b8','#e8c547','#5fb3a1','#6c8cff','#d65db1','#9a6fd1','#ece6dc','#9b6b4a','#3f7d4e','#2e2d32'];
 const SAMPLE={
   service:'ytm',letterboxd:'',wall:'vinyle-06',
   items:[
