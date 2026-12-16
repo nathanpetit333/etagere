@@ -283,7 +283,7 @@ async function fillArt(){
 /* one-time: add Violator to existing saves */
 if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68',spotify:'',fav:'The Sweetest Perfection',favYtm:'https://music.youtube.com/watch?v=TvyuSvMKVCQ',favSpotify:''};if(S.items.some(i=>i.id===e.id))e.id='vinyle-violator-2';S.items.splice(1,0,e)}S.addedViolator=true}
 /* albums I asked to add: added once to existing collections (also right after an online collection is adopted), then synced */
-const MINE=[{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#f2a0b8',ownTheme:true,art:'covers/sweetboy.jpg',artTried:true,ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'Roommate',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
+const MINE=[{id:'vinyle-year-of-the-katt',type:'music',title:'Year of the Katt',by:'Mari Kattman',year:'',color:'#d65db1',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lypSe5lECXhTYb6vIrdJNNXJJV4obputE',spotify:'',fav:'Typical Girl',favYtm:'https://music.youtube.com/watch?v=DUTW75qlEyc',favSpotify:''},{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#f2a0b8',ownTheme:true,art:'covers/sweetboy.jpg',artTried:true,ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'Roommate',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
 /* links I sent later: filled in once, only where the field is still empty */
 const PATCHES=[{key:'sweetboy-rose',title:'Sweetboy',force:{color:'#f2a0b8',ownTheme:true}},{key:'sweetboy-fav',title:'Sweetboy',set:{fav:'Roommate'}},{key:'sweetboy-cover',title:'Sweetboy',force:{art:'covers/sweetboy.jpg',artTried:true}},{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
 function addMine(){let ch=false;S.added=S.added||[];
@@ -321,7 +321,7 @@ function cover(it){
   const h=Math.floor(r()*2);
   const shape=h?`<circle cx="50" cy="56" r="30" fill="${c}"/><rect y="70" width="100" height="80" fill="#0c0b0d"/><path d="M0 72 L30 64 L55 70 L100 60 V150 H0Z" fill="#1b191c"/>`
     :`<rect x="38" y="20" width="24" height="90" fill="${c}"/><circle cx="50" cy="20" r="12" fill="${c}"/><path d="M0 110 L100 96 V150 H0Z" fill="#1b191c"/>`;
-  return `<svg viewBox="0 0 100 150" role="img" aria-label="Affiche ${t}"><rect width="100" height="150" fill="#141215"/>${shape}<text x="8" y="128" fill="#ece6dc" font-family="Archivo,sans-serif" font-weight="800" font-size="8.5">${t.length>20?t.slice(0,19)+'…':t}</text><text x="8" y="140" fill="#9a938b" font-family="Inter,sans-serif" font-size="5">${b} · ${esc(it.year)}</text></svg>`;
+  return `<svg viewBox="0 0 100 150" role="img" aria-label="Affiche ${t}"><rect width="100" height="150" fill="#141215"/>${shape}<text x="8" y="128" fill="#ece6dc" font-family="Archivo,sans-serif" font-weight="800" font-size="8.5">${t.length>20?t.slice(0,19)+'…':t}</text><text x="8" y="140" fill="#9a938b" font-family="Inter,sans-serif" font-size="5">${b}${it.year?' · '+esc(it.year):''}</text></svg>`;
 }
 const disc=c=>`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="#0a0a0b"/>${[44,40,36,32,28,24].map(r=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="#ffffff" stroke-opacity=".06"/>`).join('')}<path d="M50 4 A46 46 0 0 1 92 32" stroke="#fff" stroke-opacity=".12" stroke-width="5" fill="none"/><circle cx="50" cy="50" r="15" fill="${c}"/><circle cx="50" cy="50" r="1.8" fill="#111012"/></svg>`;
 
@@ -409,7 +409,7 @@ function render(){
   const ar=tab==='music'?'1':'2/3';
   $('shelf').classList.toggle('ordering',ordering);$('btn-order').setAttribute('aria-pressed',ordering);$('btn-order').textContent=ordering?'Terminé':'Réorganiser';
   $('btn-order').hidden=list.length<2&&!ordering;
-  $('shelf').innerHTML=list.map((it,ix)=>`<div class="slot" data-id="${esc(it.id)}"${ordering?' draggable="true"':''}><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b>${esc(it.title)}</b><span>${it.type==='music'&&it.fav?'★ '+esc(it.fav):esc(it.by)+' · '+esc(it.year)}</span></div>${ordering?`<div class="mv"><button data-mv="-1" data-id="${esc(it.id)}" aria-label="Avancer ${esc(it.title)}"${ix?'':' disabled'}>←</button><button data-mv="1" data-id="${esc(it.id)}" aria-label="Reculer ${esc(it.title)}"${ix<list.length-1?'':' disabled'}>→</button></div>`:''}</div>`).join('')
+  $('shelf').innerHTML=list.map((it,ix)=>`<div class="slot" data-id="${esc(it.id)}"${ordering?' draggable="true"':''}><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b>${esc(it.title)}</b><span>${it.type==='music'&&it.fav?'★ '+esc(it.fav):esc(it.by)+(it.year?' · '+esc(it.year):'')}</span></div>${ordering?`<div class="mv"><button data-mv="-1" data-id="${esc(it.id)}" aria-label="Avancer ${esc(it.title)}"${ix?'':' disabled'}>←</button><button data-mv="1" data-id="${esc(it.id)}" aria-label="Reculer ${esc(it.title)}"${ix<list.length-1?'':' disabled'}>→</button></div>`:''}</div>`).join('')
    +(ordering?'':`<div class="slot"><button class="add" id="btn-add" style="--ar:${ar}">+ Ajouter ${tab==='music'?'un album':'un film'}</button><div class="meta"><b>&nbsp;</b><span>&nbsp;</span></div></div>`);
 }
 
@@ -427,7 +427,7 @@ function show(id,mode,scanned){
   const L=links(it),m=it.type==='music',onWall=m&&it.id===S.wall,trk=m&&mode==='track';
   let head,acts,chip;
   if(!m){
-    chip='Tag · '+esc(it.id);head=`<h2>${esc(it.title)}</h2><p class="by">${esc(it.by)} · ${esc(it.year)}</p>`;
+    chip='Tag · '+esc(it.id);head=`<h2>${esc(it.title)}</h2><p class="by">${esc(it.by)}${it.year?' · '+esc(it.year):''}</p>`;
     acts=`<a class="btn pri" href="${esc(L.trailer)}" target="_blank" rel="noopener">Voir la bande-annonce<small>YouTube</small></a><a class="btn" href="${esc(L.review)}" target="_blank" rel="noopener">Lire ma critique<small>Letterboxd</small></a>`;
   }else if(trk){
     chip=onWall?'Support du bas':'Morceau préféré';
@@ -441,7 +441,7 @@ function show(id,mode,scanned){
     }
   }else{
     chip=onWall?'Support du haut':'Album';
-    head=`<h2>${esc(it.title)}</h2><p class="by">${esc(it.by)} · ${esc(it.year)}</p>`;
+    head=`<h2>${esc(it.title)}</h2><p class="by">${esc(it.by)}${it.year?' · '+esc(it.year):''}</p>`;
     acts=order().map((k,i)=>`<a class="btn ${i?'':'pri'}" href="${esc(L[k])}" target="_blank" rel="noopener">Écouter l'album sur ${nm[k]}</a>`).join('')
       +`<button class="btn ghost" data-mode="track" data-it="${esc(it.id)}"><span>${STAR}${it.fav?esc(it.fav):'Choisir mon morceau préféré'}</span><small>morceau préféré</small></button>`;
   }
