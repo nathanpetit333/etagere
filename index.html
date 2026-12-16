@@ -40,6 +40,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .meta{padding:10px 2px 12px}
 .meta b{display:block;font-weight:600;font-size:15px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta span{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.meta .ar{color:var(--ink);opacity:.78;margin:1px 0 2px}
 .tag{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;background:#000a;display:grid;place-items:center}
 .tag svg{width:14px;height:14px;box-shadow:none}
 .add{all:unset;cursor:pointer;aspect-ratio:var(--ar);border:1.5px dashed var(--line);border-radius:3px;display:grid;place-items:center;color:var(--mute);text-align:center;font-size:14px}
@@ -409,7 +410,7 @@ function render(){
   const ar=tab==='music'?'1':'2/3';
   $('shelf').classList.toggle('ordering',ordering);$('btn-order').setAttribute('aria-pressed',ordering);$('btn-order').textContent=ordering?'Terminé':'Réorganiser';
   $('btn-order').hidden=list.length<2&&!ordering;
-  $('shelf').innerHTML=list.map((it,ix)=>`<div class="slot" data-id="${esc(it.id)}"${ordering?' draggable="true"':''}><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b>${esc(it.title)}</b><span>${it.type==='music'&&it.fav?'★ '+esc(it.fav):esc(it.by)+(it.year?' · '+esc(it.year):'')}</span></div>${ordering?`<div class="mv"><button data-mv="-1" data-id="${esc(it.id)}" aria-label="Avancer ${esc(it.title)}"${ix?'':' disabled'}>←</button><button data-mv="1" data-id="${esc(it.id)}" aria-label="Reculer ${esc(it.title)}"${ix<list.length-1?'':' disabled'}>→</button></div>`:''}</div>`).join('')
+  $('shelf').innerHTML=list.map((it,ix)=>`<div class="slot" data-id="${esc(it.id)}"${ordering?' draggable="true"':''}><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b>${esc(it.title)}</b>${it.type==='music'?`<span class="ar">${esc(it.by)}</span>${it.fav?'<span>★ '+esc(it.fav)+'</span>':''}`:`<span>${esc(it.by)+(it.year?' · '+esc(it.year):'')}</span>`}</div>${ordering?`<div class="mv"><button data-mv="-1" data-id="${esc(it.id)}" aria-label="Avancer ${esc(it.title)}"${ix?'':' disabled'}>←</button><button data-mv="1" data-id="${esc(it.id)}" aria-label="Reculer ${esc(it.title)}"${ix<list.length-1?'':' disabled'}>→</button></div>`:''}</div>`).join('')
    +(ordering?'':`<div class="slot"><button class="add" id="btn-add" style="--ar:${ar}">+ Ajouter ${tab==='music'?'un album':'un film'}</button><div class="meta"><b>&nbsp;</b><span>&nbsp;</span></div></div>`);
 }
 
