@@ -267,14 +267,14 @@ async function fillArt(){
 /* one-time: add Violator to existing saves */
 if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68',spotify:'',fav:'The Sweetest Perfection',favYtm:'https://music.youtube.com/watch?v=TvyuSvMKVCQ',favSpotify:''};if(S.items.some(i=>i.id===e.id))e.id='vinyle-violator-2';S.items.splice(1,0,e)}S.addedViolator=true}
 /* albums I asked to add: added once to existing collections (also right after an online collection is adopted), then synced */
-const MINE=[{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#6c8cff',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
+const MINE=[{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#6c8cff',art:'covers/sweetboy.jpg',artTried:true,ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
 /* links I sent later: filled in once, only where the field is still empty */
-const PATCHES=[{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
+const PATCHES=[{key:'sweetboy-cover',title:'Sweetboy',force:{art:'covers/sweetboy.jpg',artTried:true}},{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
 function addMine(){let ch=false;S.added=S.added||[];
   for(const m of MINE){if(S.added.includes(m.id))continue;S.added.push(m.id);ch=true;
     if(!S.items.some(i=>i.title.toLowerCase()===m.title.toLowerCase()&&i.by.toLowerCase()===m.by.toLowerCase())){const e={...m};if(S.items.some(i=>i.id===e.id))e.id+='-2';const k=S.items.filter(i=>i.type==='music').length;S.items.splice(Math.min(k,2),0,e)}}
   for(const pa of PATCHES){if(S.added.includes(pa.key))continue;const e=S.items.find(i=>i.title===pa.title);if(!e)continue;
-    S.added.push(pa.key);ch=true;for(const k in pa.set)if(!e[k])e[k]=pa.set[k]}
+    S.added.push(pa.key);ch=true;for(const k in pa.set||{})if(!e[k])e[k]=pa.set[k];if(pa.force&&!okImg(e.img))Object.assign(e,pa.force)}
   return ch}
 if(!S.violatorLinks){const e=S.items.find(i=>i.title==='Violator');if(e){if(!e.ytm)e.ytm='https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68';if(!e.favYtm)e.favYtm='https://music.youtube.com/watch?v=TvyuSvMKVCQ'}S.violatorLinks=true}
 const save=local=>{if(!local)S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('Plus de place pour enregistrer les images'),0)}if(!local)Sync.later()};
@@ -290,7 +290,7 @@ const wallItem=()=>S.items.find(i=>i.id===S.wall&&i.type==='music');
 
 /* generated covers: album = square sleeve, film = 2:3 poster */
 const okImg=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
-const okArt=v=>typeof v==='string'&&/^https:\/\/[a-z0-9.-]+\.mzstatic\.com\/[^"'<>\s]+$/.test(v);
+const okArt=v=>typeof v==='string'&&(/^https:\/\/[a-z0-9.-]+\.mzstatic\.com\/[^"'<>\s]+$/.test(v)||/^covers\/[a-z0-9-]+\.(jpg|png|webp)$/.test(v));
 const picOf=it=>okImg(it.img)?it.img:okArt(it.art)?it.art:'';
 function cover(it){
   if(picOf(it)){const H=it.type==='music'?100:150;return `<svg viewBox="0 0 100 ${H}" role="img" aria-label="${it.type==='music'?'Pochette':'Affiche'} ${esc(it.title)}"><rect width="100" height="${H}" fill="#141215"/><image href="${esc(picOf(it))}" width="100" height="${H}" preserveAspectRatio="xMidYMid slice"/></svg>`}
