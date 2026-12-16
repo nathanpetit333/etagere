@@ -47,6 +47,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .note{color:var(--mute);font-size:13px;margin-top:26px}
 .empty{color:var(--mute);padding:40px 0}
 .wall{margin-bottom:34px}
+.shelfbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+.shelfbar h4{font:700 15px/1.2 Inter,sans-serif;color:var(--mute);margin:0}
+#btn-order[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.ordering .sleeve{cursor:grab;animation:wob .5s ease-in-out infinite alternate}
+.ordering .sleeve:hover{transform:none}
+.ordering .slot.drag{opacity:.35}
+.ordering .slot.over .sleeve{outline:2px dashed var(--acc);outline-offset:4px}
+@keyframes wob{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+.mv{display:flex;gap:8px;margin-top:8px}
+.mv button{flex:1;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:18px;line-height:1}
+.mv button:disabled{opacity:.3;cursor:default}
+.mv button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.ordering .sleeve{animation:none}}
 .wall h4,.pick h4{font:700 15px/1.2 Inter,sans-serif;color:var(--mute);margin:0 0 12px}
 .ledge{display:grid;grid-template-columns:clamp(110px,26vw,150px) minmax(0,1fr);gap:18px;align-items:center;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
 .ledge .th{all:unset;cursor:pointer;display:block;position:relative;padding:7px 0}
@@ -169,6 +182,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
     </div>
   </header>
   <section class="wall" id="wall"></section>
+  <div class="shelfbar"><h4 id="shelf-h">Ma collection</h4><button class="chg" id="btn-order" aria-pressed="false">Réorganiser</button></div>
   <main id="shelf" class="shelf" aria-live="polite"></main>
   <p class="note">Les pochettes viennent du catalogue Apple Music quand elles sont trouvées. Les liens ouvrent une recherche tant que tu n'as pas collé un lien direct.</p>
 </div>
@@ -280,7 +294,7 @@ function addMine(){let ch=false;S.added=S.added||[];
   return ch}
 if(!S.violatorLinks){const e=S.items.find(i=>i.title==='Violator');if(e){if(!e.ytm)e.ytm='https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68';if(!e.favYtm)e.favYtm='https://music.youtube.com/watch?v=TvyuSvMKVCQ'}S.violatorLinks=true}
 const save=local=>{if(!local)S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('Plus de place pour enregistrer les images'),0)}if(!local)Sync.later()};
-let tab='music';
+let tab='music',ordering=false;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=s=>encodeURIComponent(s);
@@ -393,8 +407,10 @@ function render(){
     else darkEdges(pic).then(d=>{if(th.isConnected&&d)th.classList.add('dk')})}
   const list=S.items.filter(i=>i.type===tab);
   const ar=tab==='music'?'1':'2/3';
-  $('shelf').innerHTML=list.map(it=>`<div class="slot"><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b>${esc(it.title)}</b><span>${it.type==='music'&&it.fav?'★ '+esc(it.fav):esc(it.by)+' · '+esc(it.year)}</span></div></div>`).join('')
-   +`<div class="slot"><button class="add" id="btn-add" style="--ar:${ar}">+ Ajouter ${tab==='music'?'un album':'un film'}</button><div class="meta"><b>&nbsp;</b><span>&nbsp;</span></div></div>`;
+  $('shelf').classList.toggle('ordering',ordering);$('btn-order').setAttribute('aria-pressed',ordering);$('btn-order').textContent=ordering?'Terminé':'Réorganiser';
+  $('btn-order').hidden=list.length<2&&!ordering;
+  $('shelf').innerHTML=list.map((it,ix)=>`<div class="slot" data-id="${esc(it.id)}"${ordering?' draggable="true"':''}><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b>${esc(it.title)}</b><span>${it.type==='music'&&it.fav?'★ '+esc(it.fav):esc(it.by)+' · '+esc(it.year)}</span></div>${ordering?`<div class="mv"><button data-mv="-1" data-id="${esc(it.id)}" aria-label="Avancer ${esc(it.title)}"${ix?'':' disabled'}>←</button><button data-mv="1" data-id="${esc(it.id)}" aria-label="Reculer ${esc(it.title)}"${ix<list.length-1?'':' disabled'}>→</button></div>`:''}</div>`).join('')
+   +(ordering?'':`<div class="slot"><button class="add" id="btn-add" style="--ar:${ar}">+ Ajouter ${tab==='music'?'un album':'un film'}</button><div class="meta"><b>&nbsp;</b><span>&nbsp;</span></div></div>`);
 }
 
 const ov=$('ov'),sheet=$('sheet');
@@ -522,14 +538,31 @@ function parseColl(txt){
 }
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)};
 
-$('tab-music').onclick=()=>{tab='music';render()};
-$('tab-film').onclick=()=>{tab='film';render()};
+$('tab-music').onclick=()=>{tab='music';ordering=false;render()};
+$('tab-film').onclick=()=>{tab='film';ordering=false;render()};
 $('btn-settings').onclick=()=>{lastFocus=$('btn-settings');settings()};
 $('wall').addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');if(p){lastFocus=p;pick();return}
   const t=e.target.closest('[data-wall]');if(t){lastFocus=t;if(wallItem())show(S.wall,t.dataset.wall,false);else pick()}
 });
+/* reorder: arrows everywhere, drag and drop with a mouse; order = order of items of that type */
+function moveItem(id,targetIdx){
+  const same=S.items.filter(i=>i.type===tab),from=same.findIndex(i=>i.id===id);if(from<0)return;
+  targetIdx=Math.max(0,Math.min(same.length-1,targetIdx));if(targetIdx===from)return;
+  const [m]=same.splice(from,1);same.splice(targetIdx,0,m);
+  let k=0;S.items=S.items.map(i=>i.type===tab?same[k++]:i);save();render();
+}
+$('btn-order').onclick=()=>{ordering=!ordering;render();if(!ordering)toast('Ordre enregistré')};
+let dragId=null;
+$('shelf').addEventListener('dragstart',e=>{const sl=e.target.closest('.slot[data-id]');if(!ordering||!sl)return;dragId=sl.dataset.id;sl.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(err){}});
+$('shelf').addEventListener('dragover',e=>{if(!dragId)return;const sl=e.target.closest('.slot[data-id]');if(!sl)return;e.preventDefault();for(const x of $('shelf').querySelectorAll('.over'))x.classList.remove('over');if(sl.dataset.id!==dragId)sl.classList.add('over')});
+$('shelf').addEventListener('drop',e=>{if(!dragId)return;e.preventDefault();const sl=e.target.closest('.slot[data-id]');const id=dragId;dragId=null;if(!sl)return render();
+  const same=S.items.filter(i=>i.type===tab);moveItem(id,same.findIndex(i=>i.id===sl.dataset.id))});
+$('shelf').addEventListener('dragend',()=>{if(dragId){dragId=null;render()}});
 $('shelf').addEventListener('click',e=>{
+  const mv=e.target.closest('[data-mv]');if(mv){const same=S.items.filter(i=>i.type===tab),i=same.findIndex(x=>x.id===mv.dataset.id);moveItem(mv.dataset.id,i+Number(mv.dataset.mv));
+    const nb=$('shelf').querySelector(`[data-mv="${mv.dataset.mv}"][data-id="${CSS.escape(mv.dataset.id)}"]`);(nb&&!nb.disabled?nb:$('shelf').querySelector(`[data-id="${CSS.escape(mv.dataset.id)}"] [data-mv]:not(:disabled)`))?.focus();return}
+  if(ordering)return;
   const s=e.target.closest('.sleeve');if(s){lastFocus=s;show(s.dataset.id,'album',false);return}
   if(e.target.closest('#btn-add')){lastFocus=e.target;form(null)}
 });
