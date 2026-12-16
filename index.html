@@ -587,7 +587,19 @@ const minePending=addMine();if(minePending)save(true);
 render();
 if(Sync.on()){Promise.race([Sync.pull(false),new Promise(r=>setTimeout(r,3000))]).then(()=>{if(minePending)save();render();route();fillArt()})}else{route();fillArt()}
 window.addEventListener('hashchange',()=>{if(Sync.on())Promise.race([Sync.pull(false),new Promise(r=>setTimeout(r,3000))]).then(route);else route()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')Sync.pull(false)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){Sync.pull(false);checkUpdate()}});
+/* self-update: compare the copy this page came from with the one online, and reload once if the app changed */
+async function checkUpdate(){
+  if(!/^https?:/.test(location.protocol)||location.hash.startsWith('#t-'))return;
+  try{
+    const u=location.pathname,[old,cur]=await Promise.all([fetch(u,{cache:'force-cache'}).then(r=>r.text()),fetch(u,{cache:'reload'}).then(r=>r.ok?r.text():'')]);
+    if(!cur||cur===old||!cur.includes('<title>Étagère'))return;
+    const k='etagere.upd',last=sessionStorage.getItem(k),now=Date.now();
+    if(last&&now-Number(last)<60000)return;
+    sessionStorage.setItem(k,String(now));toast('Nouvelle version, mise à jour…');setTimeout(()=>location.reload(),600);
+  }catch(e){}
+}
+setTimeout(checkUpdate,1500);
 }
 </script>
 </body>
