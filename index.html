@@ -80,6 +80,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .noresult{grid-column:1/-1;color:var(--mute);margin:10px 0 24px}
 .chgs{display:flex;gap:8px;flex-wrap:wrap}
 .rot{margin:0 0 30px}
+.wishes{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+.wishes h4{font:700 15px/1.2 Inter,sans-serif;color:var(--mute);margin:0 0 4px}
+.wishes .sub2{color:var(--mute);font-size:13px;margin:0 0 14px}
+.wishes .sleeve{filter:saturate(.75)}
+.own{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--acc-ink)!important;font-weight:600}
 .tks{margin-top:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
 .tks summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
 .tks summary::-webkit-details-marker{display:none}
@@ -264,6 +269,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
   <div class="shelfbar"><h4 id="shelf-h">Ma collection</h4><div class="vw" id="vw" role="group" aria-label="Classer par"><button data-vw="mine">Mon ordre</button><button data-vw="genre">Genre</button><button data-vw="year">Année</button></div><button class="chg" id="btn-order" aria-pressed="false">Réorganiser</button></div>
   <div class="srch" id="srch"><input id="q" type="search" autocomplete="off" placeholder="Rechercher un titre, un artiste, un genre…" aria-label="Rechercher dans la collection"></div>
   <main id="shelf" class="shelf" aria-live="polite"></main>
+  <section id="wishes" class="wishes"></section>
   <section id="stats" class="stats" hidden></section>
   <p class="note">Les pochettes viennent du catalogue Apple Music quand elles sont trouvées. Les liens ouvrent une recherche tant que tu n'as pas collé un lien direct.</p>
 </div>
@@ -429,7 +435,7 @@ const seed=str=>{let h=7;for(const c of str)h=(h*31+c.charCodeAt(0))%2147483647;
 const NFC='<svg viewBox="0 0 24 24" fill="none" stroke="#ece6dc" stroke-width="2" stroke-linecap="round"><path d="M8.5 8a6 6 0 0 1 0 8M12 5.5a10 10 0 0 1 0 13M5 10.5a2.5 2.5 0 0 1 0 3"/></svg>';
 const XB='<button class="ib" id="x" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
 const STAR='<svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
-const wallItem=()=>S.items.find(i=>i.id===S.wall&&i.type==='music');
+const wallItem=()=>S.items.find(i=>i.id===S.wall&&i.type==='music'&&!i.wish);
 
 /* generated covers: album = square sleeve, film = 2:3 poster */
 const okImg=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
@@ -535,12 +541,12 @@ function wallSeen(){ensureLog();const W=[...S.log].filter(e=>e.k==='wall').sort(
 const ago=ms=>{const d=Math.floor(ms/864e5);return d<1?'moins d\'un jour':d<14?d+' jour'+(d>1?'s':''):d<60?Math.round(d/7)+' semaines':Math.round(d/30)+' mois'};
 /* a vinyl to put on the wall: the longer it has been away (or never there), the likelier */
 function randomVinyl(not){const{seen,start}=wallSeen(),now=Date.now(),never=Math.max(30,(now-start)/864e5+7);
-  const c=S.items.filter(i=>i.type==='music'&&i.id!==S.wall&&i.id!==not);if(!c.length)return null;
+  const c=S.items.filter(i=>i.type==='music'&&!i.wish&&i.id!==S.wall&&i.id!==not);if(!c.length)return null;
   const w=c.map(i=>Math.pow((seen[i.id]?(now-seen[i.id])/864e5:never)+1,1.5)),tot=w.reduce((a,b)=>a+b,0);let x=Math.random()*tot;
   for(let k=0;k<c.length;k++){x-=w[k];if(x<=0)return c[k]}return c[c.length-1]}
 let randId='';
 function suggest(not){const it=randomVinyl(not);if(!it){toast('Ajoute d\'autres albums pour tirer au hasard');return}randId=it.id;show(it.id,'album',false);randId='';toast('Proposé au hasard')}
-function rotHtml(){const{seen}=wallSeen(),now=Date.now(),mus=S.items.filter(i=>i.type==='music'&&i.id!==S.wall);
+function rotHtml(){const{seen}=wallSeen(),now=Date.now(),mus=S.items.filter(i=>i.type==='music'&&!i.wish&&i.id!==S.wall);
   const away=mus.filter(i=>seen[i.id]&&now-seen[i.id]>=7*864e5).sort((a,b)=>seen[a.id]-seen[b.id]).slice(0,3),nv=mus.filter(i=>!seen[i.id]).length;
   if(!away.length&&!nv)return'';
   return`<div class="rot"><h4>À remettre au mur</h4>${away.length?`<ol class="rank">${away.map(it=>`<li data-st="${esc(it.id)}"><span class="c">${cover(it)}</span><span class="t"><b>${esc(it.title)}</b><span>${esc(it.by)}</span><span>Pas au mur depuis ${ago(now-seen[it.id])}</span></span><span class="sc"><span>&nbsp;</span></span></li>`).join('')}</ol>`:''}
@@ -569,6 +575,7 @@ function render(){
   $('tab-music').setAttribute('aria-pressed',tab==='music');
   $('tab-film').setAttribute('aria-pressed',tab==='film');$('tab-stats').setAttribute('aria-pressed',tab==='stats');
   const isSt=tab==='stats';$('stats').hidden=!isSt;$('shelf').hidden=isSt;if(isSt)$('srch').hidden=true;document.querySelector('.shelfbar').hidden=isSt;document.querySelector('.note').hidden=isSt;
+  $('wishes').hidden=isSt;
   if(isSt){$('wall').hidden=true;$('stats').innerHTML=statsHtml();return}
   const w=wallItem();
   $('wall').hidden=tab!=='music';
@@ -579,7 +586,7 @@ function render(){
   if(w&&w.sup!=='noir'){const th=$('wall').querySelector('.th'),pic=picOf(w);
     if(!pic||w.sup==='gris')th.classList.add('dk');
     else darkEdges(pic).then(d=>{if(th.isConnected&&d)th.classList.add('dk')})}
-  const nz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),qv=nz($('q').value.trim()),all=S.items.filter(i=>i.type===tab);
+  const nz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),qv=nz($('q').value.trim()),all=S.items.filter(i=>i.type===tab&&!i.wish),wl=S.items.filter(i=>i.type===tab&&i.wish);
   const list=qv?all.filter(i=>[i.title,i.by,i.genre,i.fav,i.year].some(x=>nz(x).includes(qv))):all;if(qv)ordering=false;
   $('srch').hidden=all.length<6;$('q').placeholder=tab==='music'?'Rechercher un album, un artiste, un genre…':'Rechercher un film, un réalisateur, un genre…';
   const ar=tab==='music'?'1':'2/3';
@@ -590,6 +597,9 @@ function render(){
   const slot=(it,ix)=>`<div class="slot" data-id="${esc(it.id)}"${ordering?' draggable="true"':''}><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b><em>${esc(it.title)}</em>${it.type==='music'&&it.year?`<i>${esc(it.year)}</i>`:''}</b>${it.type==='music'?`<span class="ar">${esc(it.by)}</span>${it.fav?'<span>★ '+esc(it.fav)+'</span>':''}`:`<span>${esc(it.by)+(it.year?' · '+esc(it.year):'')}</span>`}</div>${ordering?`<div class="mv"><button data-mv="-1" data-id="${esc(it.id)}" aria-label="Avancer ${esc(it.title)}"${ix?'':' disabled'}>←</button><button data-mv="1" data-id="${esc(it.id)}" aria-label="Reculer ${esc(it.title)}"${ix<list.length-1?'':' disabled'}>→</button></div>`:''}</div>`;
   $('shelf').innerHTML=(qv&&!list.length?`<p class="noresult">Rien ne correspond à « ${esc($('q').value.trim())} ».</p>`:'')+groups(list).map(g=>(g.t?`<h5 class="grp">${esc(g.t)}<small>${g.l.length}</small></h5>`:'')+g.l.map(slot).join('')).join('')
    +(ordering?'':`<div class="slot"><button class="add" id="btn-add" style="--ar:${ar}">+ Ajouter ${tab==='music'?'un album':'un film'}</button><div class="meta"><b>&nbsp;</b><span>&nbsp;</span></div></div>`);
+  const wv=qv?wl.filter(i=>[i.title,i.by,i.genre,i.fav,i.year].some(x=>nz(x).includes(qv))):wl;$('wishes').hidden=ordering||(qv&&!wv.length);
+  $('wishes').innerHTML=`<h4>Ma liste d'envies${wl.length?' · '+wl.length:''}</h4><p class="sub2">${tab==='music'?'Les vinyles que je veux acheter':'Les films que je veux voir ou acheter'}. Quand tu l'as, ouvre-le et touche « Je l'ai ».</p>
+    <div class="shelf">${wv.map(slot).join('')}<div class="slot"><button class="add" id="btn-wish" style="--ar:${ar}">+ Ajouter une envie</button><div class="meta"><b>&nbsp;</b><span>&nbsp;</span></div></div></div>`;
 }
 
 const ov=$('ov'),sheet=$('sheet');
@@ -624,9 +634,10 @@ function show(id,mode,scanned){
     acts=order().map((k,i)=>`<a class="btn ${i?'':'pri'}" href="${esc(L[k])}" target="_blank" rel="noopener">Écouter l'album sur ${nm[k]}</a>`).join('')
       +`<button class="btn ghost" data-mode="track" data-it="${esc(it.id)}"><span>${STAR}${it.fav?esc(it.fav):'Choisir mon morceau préféré'}</span><small>morceau préféré</small></button>`;
   }
-  const wallBits=m?(onWall?`<div class="onwall"><button class="chg" data-pick="1">Changer le vinyle au mur</button></div>`:`<div class="onwall chgs"><button class="chg" data-put="${esc(it.id)}">Mettre ce vinyle au mur</button>${randId===it.id?`<button class="chg" data-rand="${esc(it.id)}">Un autre au hasard</button>`:''}</div>`):'';
+  const wallBits=it.wish?`<div class="onwall chgs"><button class="chg own" data-own="${esc(it.id)}">Je l'ai ! Ajouter à ma collection</button></div>`:m?(onWall?`<div class="onwall"><button class="chg" data-pick="1">Changer le vinyle au mur</button></div>`:`<div class="onwall chgs"><button class="chg" data-put="${esc(it.id)}">Mettre ce vinyle au mur</button>${randId===it.id?`<button class="chg" data-rand="${esc(it.id)}">Un autre au hasard</button>`:''}</div>`):'';
   const url=onWall?`Tags fixés au mur, à écrire une seule fois avec NFC Tools :<br>Support du haut → <code>https://nathanpetit333.github.io/etagere/?v=3#t-support-haut</code><br>Support du bas → <code>https://nathanpetit333.github.io/etagere/?v=3#t-support-bas</code>`
     :`À écrire sur un tag avec NFC Tools : <code>https://nathanpetit333.github.io/etagere/?v=3#t-${esc(it.id)}</code>`;
+  if(it.wish)chip='Liste d\'envies';
   open(`<div class="bar"><span class="chip">${scanned?'<i></i>Tag scanné · ':''}${chip}</span>${XB}</div>
   <div class="stage ${m?'':'film'} ${trk?'trk':''}"><div class="art"><div class="disc">${disc(it.color)}</div><div class="cov">${cover(it)}</div></div>
   <div>${head}<div class="acts">${acts}</div>${wallBits}${m&&!trk?`<details class="tks" id="tks"><summary>Liste des morceaux</summary><div id="tks-b"><p class="tk-none">Chargement…</p></div></details>`:''}
@@ -638,7 +649,7 @@ function show(id,mode,scanned){
 }
 
 function pick(){
-  const al=S.items.filter(i=>i.type==='music');
+  const al=S.items.filter(i=>i.type==='music'&&!i.wish);
   open(`<div class="bar"><h3>Quel vinyle poses-tu au mur ?</h3>${XB}</div>
   <div class="pick"><div class="pickg">${al.map(it=>`<button data-put="${esc(it.id)}" aria-current="${it.id===S.wall}">${cover(it)}<span>${esc(it.title)}</span><span class="sm">${it.fav?'★ '+esc(it.fav):'pas de morceau préféré'}</span></button>`).join('')}</div>${al.length?'':'<p class="empty">Ajoute d\'abord un album sur l\'étagère.</p>'}</div>`);
 }
@@ -648,11 +659,11 @@ const curCol=()=>[...($('sw')?.children||[])].find(b=>b.getAttribute('aria-press
 const prevHtml=it=>(it.type==='music'?`<div class="pdisc">${disc(it.color)}</div>`:'')+`<div class="pcov">${cover(it)}</div>`;
 const colHelp=(m,img)=>m?(img?'Avec ta pochette importée, la couleur sert au rond central du vinyle.':'Sert à la pochette générée et au rond central du vinyle.'):(img?'Avec ton affiche importée, la couleur n\'est plus utilisée.':'Sert à l\'affiche générée.');
 const prevUpd=()=>{const f=$('f');if(!f)return;const t=f.dataset.type;$('f-prev').innerHTML=prevHtml({...formBase,type:t,title:$('f-title').value||formBase.title,color:curCol(),img:pendingImg});$('f-noimg').hidden=!pendingImg;$('f-colhelp').textContent=colHelp(t==='music',!!pendingImg)};
-function form(it){
-  const n=!it,type=it?it.type:tab,m=type==='music';
+function form(it,wish){
+  const n=!it,type=it?it.type:tab,m=type==='music';wish=n?!!wish:!!it.wish;
   it=it||{id:'',type,title:'',by:'',year:new Date().getFullYear(),color:PAL[S.items.length%PAL.length]};
-  open(`<div class="bar"><h3>${n?'Ajouter':'Modifier'} ${m?'un album':'un film'}</h3>${XB}</div>
-  <form id="f" data-orig="${esc(n?'':it.id)}" data-type="${type}">
+  open(`<div class="bar"><h3>${n?'Ajouter':'Modifier'} ${wish?'une envie':m?'un album':'un film'}</h3>${XB}</div>
+  <form id="f" data-orig="${esc(n?'':it.id)}" data-type="${type}" data-wish="${wish?1:''}">
     <div class="imgrow"><div class="prev ${m?'':'film'}" id="f-prev">${prevHtml(it)}</div><div><label for="f-img">${m?'Pochette':'Affiche'}</label><p class="sm">Trouvée automatiquement quand c'est possible. Sinon, importe une photo ou une capture d'écran.</p><div class="sw"><label class="chg up">Choisir une image<input id="f-img" type="file" accept="image/*"></label><button type="button" class="chg" id="f-noimg"${okImg(it.img)?'':' hidden'}>Retirer l'image</button>${n?'':`<button type="button" class="chg" id="f-refind">Retrouver automatiquement</button>`}</div></div></div>
     <div><label>Couleur</label><p class="sm" id="f-colhelp">${colHelp(m,okImg(it.img))}</p><div class="sw" id="sw">${PAL.map(c=>`<button type="button" style="background:${c}" data-c="${c}" aria-label="Couleur ${c}" aria-pressed="${c===it.color}"></button>`).join('')}</div>
       ${m?`<label class="chk"><input type="checkbox" id="f-own"${it.ownTheme?' checked':''}> Utiliser cette couleur pour toute l'app quand l'album est au mur (au lieu des couleurs tirées de la pochette)</label><label>Supports au mur<select id="f-sup"><option value=""${!it.sup?' selected':''}>Automatique (gris si la pochette est noire)</option><option value="noir"${it.sup==='noir'?' selected':''}>Toujours noirs</option><option value="gris"${it.sup==='gris'?' selected':''}>Toujours gris</option></select></label>`:''}</div>
@@ -665,7 +676,7 @@ function form(it){
     :`<label>Lien de la bande-annonce (facultatif)<input id="f-trailer" type="url" placeholder="https://youtu.be/…" value="${esc(it.trailer)}"></label>
     <label>Identifiant Letterboxd du film<input id="f-slug" placeholder="dune-part-two" value="${esc(it.slug)}"></label>
     <label>Ou lien direct vers ta critique (facultatif)<input id="f-review" type="url" placeholder="https://letterboxd.com/…" value="${esc(it.review)}"></label>`}
-    <label>Identifiant interne<input id="f-id" required pattern="[a-z0-9-]+" placeholder="${m?'vinyle-06':'film-05'}" value="${esc(it.id)}"></label>
+    <label>Identifiant interne<input id="f-id" pattern="[a-z0-9-]+" placeholder="créé à partir du titre si vide" value="${esc(it.id)}"></label>
     <p class="sm">Sans lien direct, le bouton lance une recherche du titre.</p>
     <div class="row"><button type="button" class="btn" id="cancel">Annuler</button><button class="btn pri">Enregistrer</button></div>
   </form>`);
@@ -713,7 +724,7 @@ function parseColl(txt){
   const items=d.items.filter(i=>i&&(i.type==='music'||i.type==='film')&&/^[a-z0-9-]+$/.test(i.id||'')).map(i=>{
     const o={id:i.id,type:i.type};for(const k of F)o[k]=str(i[k]);
     if(!/^#[0-9a-f]{6}$/i.test(o.color))o.color=PAL[0];
-    if(okImg(i.img))o.img=i.img;o.ownTheme=i.ownTheme===true;o.sup=i.sup==='noir'||i.sup==='gris'?i.sup:'';o.artTried=!!o.art;o.genre=o.genre.slice(0,40);o.genreTried=i.genreTried===true||!!o.genre;return o});
+    if(okImg(i.img))o.img=i.img;o.ownTheme=i.ownTheme===true;o.sup=i.sup==='noir'||i.sup==='gris'?i.sup:'';o.artTried=!!o.art;o.genre=o.genre.slice(0,40);o.genreTried=i.genreTried===true||!!o.genre;if(i.wish===true)o.wish=true;return o});
   if(!items.length)return null;
   return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,tint:d.tint!==false,added:Array.isArray(d.added)?d.added.filter(x=>typeof x==='string'):[],log:Array.isArray(d.log)?d.log.filter(e=>e&&typeof e.t==='number'&&isFinite(e.t)&&LOGK.includes(e.k)&&typeof e.id==='string'&&/^[a-z0-9-]*$/.test(e.id)).slice(-3000).map(e=>({t:e.t,k:e.k,id:e.id})):[],letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
     addedEden:true,addedChoke:true,addedViolator:true,violatorLinks:true,updatedAt:Number(d.updatedAt)||0};
@@ -733,10 +744,10 @@ $('wall').addEventListener('click',e=>{
 });
 /* reorder: arrows everywhere, drag and drop with a mouse; order = order of items of that type */
 function moveItem(id,targetIdx){
-  const same=S.items.filter(i=>i.type===tab),from=same.findIndex(i=>i.id===id);if(from<0)return;
+  const same=S.items.filter(i=>i.type===tab&&!i.wish),from=same.findIndex(i=>i.id===id);if(from<0)return;
   targetIdx=Math.max(0,Math.min(same.length-1,targetIdx));if(targetIdx===from)return;
   const [m]=same.splice(from,1);same.splice(targetIdx,0,m);
-  let k=0;S.items=S.items.map(i=>i.type===tab?same[k++]:i);save();render();
+  let k=0;S.items=S.items.map(i=>i.type===tab&&!i.wish?same[k++]:i);save();render();
 }
 $('vw').onclick=e=>{const b=e.target.closest('[data-vw]');if(!b)return;view[tab]=b.dataset.vw;try{localStorage.setItem(VKEY,JSON.stringify(view))}catch(e){}render()};
 $('btn-order').onclick=()=>{ordering=!ordering;render();if(!ordering)toast('Ordre enregistré')};
@@ -744,10 +755,11 @@ let dragId=null;
 $('shelf').addEventListener('dragstart',e=>{const sl=e.target.closest('.slot[data-id]');if(!ordering||!sl)return;dragId=sl.dataset.id;sl.classList.add('drag');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(err){}});
 $('shelf').addEventListener('dragover',e=>{if(!dragId)return;const sl=e.target.closest('.slot[data-id]');if(!sl)return;e.preventDefault();for(const x of $('shelf').querySelectorAll('.over'))x.classList.remove('over');if(sl.dataset.id!==dragId)sl.classList.add('over')});
 $('shelf').addEventListener('drop',e=>{if(!dragId)return;e.preventDefault();const sl=e.target.closest('.slot[data-id]');const id=dragId;dragId=null;if(!sl)return render();
-  const same=S.items.filter(i=>i.type===tab);moveItem(id,same.findIndex(i=>i.id===sl.dataset.id))});
+  const same=S.items.filter(i=>i.type===tab&&!i.wish);moveItem(id,same.findIndex(i=>i.id===sl.dataset.id))});
+$('wishes').addEventListener('click',e=>{const s=e.target.closest('.sleeve');if(s){lastFocus=s;show(s.dataset.id,'album',false);return}if(e.target.closest('#btn-wish')){lastFocus=e.target;form(null,true)}});
 $('shelf').addEventListener('dragend',()=>{if(dragId){dragId=null;render()}});
 $('shelf').addEventListener('click',e=>{
-  const mv=e.target.closest('[data-mv]');if(mv){const same=S.items.filter(i=>i.type===tab),i=same.findIndex(x=>x.id===mv.dataset.id);moveItem(mv.dataset.id,i+Number(mv.dataset.mv));
+  const mv=e.target.closest('[data-mv]');if(mv){const same=S.items.filter(i=>i.type===tab&&!i.wish),i=same.findIndex(x=>x.id===mv.dataset.id);moveItem(mv.dataset.id,i+Number(mv.dataset.mv));
     const nb=$('shelf').querySelector(`[data-mv="${mv.dataset.mv}"][data-id="${CSS.escape(mv.dataset.id)}"]`);(nb&&!nb.disabled?nb:$('shelf').querySelector(`[data-id="${CSS.escape(mv.dataset.id)}"] [data-mv]:not(:disabled)`))?.focus();return}
   if(ordering)return;
   const s=e.target.closest('.sleeve');if(s){lastFocus=s;show(s.dataset.id,'album',false);return}
@@ -775,6 +787,9 @@ ov.addEventListener('click',e=>{
   if(dl){if(dl.dataset.sure){S.items=S.items.filter(i=>i.id!==dl.dataset.del);if(S.wall===dl.dataset.del){S.wall='';logEv('wall','')}save();render();close();toast('Retiré de l\'étagère')}else{dl.dataset.sure=1;dl.textContent='Confirmer la suppression'}return}
   const pk=e.target.closest('[data-pick]');if(pk){pick();return}
   const rd=e.target.closest('[data-rand]');if(rd){suggest(rd.dataset.rand);return}
+  const ow=e.target.closest('[data-own]');if(ow){const it=S.items.find(i=>i.id===ow.dataset.own);if(it){delete it.wish;const rest=S.items.filter(i=>i!==it),k=rest.filter(i=>i.type===it.type&&!i.wish).length;
+    let c=0,at=rest.length;for(let j=0;j<rest.length;j++){if(rest[j].type===it.type&&!rest[j].wish&&++c===k){at=j+1;break}}rest.splice(k?at:rest.findIndex(i=>i.type===it.type)<0?rest.length:rest.findIndex(i=>i.type===it.type),0,it);S.items=rest;
+    save();render();show(it.id,'album',false);toast('Ajouté à ta collection 🎉')}return}
   const pt=e.target.closest('[data-put]');if(pt){S.wall=pt.dataset.put;logEv('wall',S.wall);save();render();show(S.wall,'album',false);toast('Vinyle posé au mur');return}
   const rf=e.target.closest('#f-refind');if(rf){const o=S.items.find(x=>x.id===$('f').dataset.orig);if(o){rf.textContent='Recherche…';findArt({...o,title:$('f-title').value.trim()||o.title,by:$('f-by').value.trim()}).then(u=>{if(u){o.art=u;o.artTried=true;pendingImg='';o.img='';save();render();formBase={...formBase,art:u,img:''};prevUpd();toast('Pochette trouvée')}else toast('Rien trouvé, importe une image');rf.textContent='Retrouver automatiquement'})}return}
   if(e.target.closest('#f-noimg')){pendingImg='';prevUpd();return}
@@ -797,12 +812,14 @@ ov.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='fs'){S.service=$('s-service').value;S.direct=$('s-direct').value==='1';S.tint=$('s-tint').value==='1';S.letterboxd=$('s-lb').value.trim();save();close();toast('Réglages enregistrés');return}
   const f=e.target,orig=f.dataset.orig,type=f.dataset.type,v=id=>($(id)?.value||'').trim();
-  const id=v('f-id').toLowerCase();
+  let id=v('f-id').toLowerCase();
+  if(!id){const b=(type==='music'?'vinyle-':'film-')+(v('f-title').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'sans-titre');id=b;for(let k=2;S.items.some(i=>i.id===id&&i.id!==orig);k++)id=b+'-'+k}
   if(S.items.some(i=>i.id===id&&i.id!==orig)){toast('Cet identifiant existe déjà');return}
   const col=[...$('sw').children].find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.c||PAL[0];
   const old=S.items.find(x=>x.id===orig)||{};
   const it={id,type,title:v('f-title'),by:v('f-by'),year:v('f-year'),color:col,img:pendingImg,art:old.art||'',artTried:!!old.artTried,ownTheme:!!$('f-own')?.checked,sup:$('f-sup')?.value||'',genre:v('f-genre').slice(0,40)};
   it.genreTried=!!it.genre||(!!old.genreTried&&old.title===it.title&&old.by===it.by);
+  if(f.dataset.wish)it.wish=true;
   if(old.title!==it.title||old.by!==it.by){it.art='';it.artTried=false}
   if(type==='music'){it.ytm=v('f-ytm');it.spotify=v('f-spotify');it.fav=v('f-fav');it.favYtm=v('f-favYtm');it.favSpotify=v('f-favSpotify')}else{it.trailer=v('f-trailer');it.slug=v('f-slug');it.review=v('f-review')}
   const i=S.items.findIndex(x=>x.id===orig);
