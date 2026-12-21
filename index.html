@@ -329,12 +329,14 @@ function cover(it){
 }
 const disc=c=>`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="#0a0a0b"/>${[44,40,36,32,28,24].map(r=>`<circle cx="50" cy="50" r="${r}" fill="none" stroke="#ffffff" stroke-opacity=".06"/>`).join('')}<path d="M50 4 A46 46 0 0 1 92 32" stroke="#fff" stroke-opacity=".12" stroke-width="5" fill="none"/><circle cx="50" cy="50" r="15" fill="${c}"/><circle cx="50" cy="50" r="1.8" fill="#111012"/></svg>`;
 
+/* a track link copied from an album (watch?v=…&list=…) makes the iPhone app start the album at track 1: keep only the track */
+const solo=u=>{try{const x=new URL(u);if(/(^|\.)youtube\.com$/.test(x.hostname)&&x.pathname==='/watch'&&x.searchParams.get('v'))return x.origin+'/watch?v='+encodeURIComponent(x.searchParams.get('v'))}catch(e){}return u};
 const links=it=>{
   const s=it.title+' '+it.by,t=(it.fav||'')+' '+it.by;
   if(it.type==='music')return{
     ytm:it.ytm||'https://music.youtube.com/search?q='+q(s),
     spotify:it.spotify||'https://open.spotify.com/search/'+q(s),
-    favYtm:it.favYtm||'https://music.youtube.com/search?q='+q(t),
+    favYtm:it.favYtm?solo(it.favYtm):'https://music.youtube.com/search?q='+q(t),
     favSpotify:it.favSpotify||'https://open.spotify.com/search/'+q(t)};
   const u=S.letterboxd.trim();
   return{
