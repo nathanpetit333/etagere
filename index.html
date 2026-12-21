@@ -51,6 +51,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .empty{color:var(--mute);padding:40px 0}
 .wall{margin-bottom:34px}
 .shelfbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px;margin:0 0 4px}
+.fld{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+.cb{position:relative}
+.cb input{padding-right:48px}
+.cb-arr{position:absolute;top:0;right:0;width:46px;height:46px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
+.cb-list{position:absolute;z-index:5;left:0;right:0;top:50px;margin:0;padding:6px;list-style:none;max-height:240px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #000a}
+.cb-list li{padding:11px 12px;border-radius:8px;color:var(--ink);font-size:15px;cursor:pointer}
+.cb-list li:hover,.cb-list li[aria-selected=true]{background:var(--line)}
+.cb-list .cb-sep{padding:8px 12px 4px;font-size:12px;color:var(--mute);cursor:default;background:none!important}
 .vw{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;margin-left:auto}
 .vw button{border:0;background:none;color:var(--mute);font:500 13px/1 Inter,sans-serif;padding:8px 12px;border-radius:999px;cursor:pointer}
 .vw button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
@@ -509,7 +517,7 @@ function form(it){
       ${m?`<label class="chk"><input type="checkbox" id="f-own"${it.ownTheme?' checked':''}> Utiliser cette couleur pour toute l'app quand l'album est au mur (au lieu des couleurs tirées de la pochette)</label><label>Supports au mur<select id="f-sup"><option value=""${!it.sup?' selected':''}>Automatique (gris si la pochette est noire)</option><option value="noir"${it.sup==='noir'?' selected':''}>Toujours noirs</option><option value="gris"${it.sup==='gris'?' selected':''}>Toujours gris</option></select></label>`:''}</div>
     <label>Titre<input id="f-title" required value="${esc(it.title)}"></label>
     <div class="two"><label>${m?'Artiste':'Réalisateur·rice'}<input id="f-by" value="${esc(it.by)}"></label><label>Année<input id="f-year" inputmode="numeric" value="${esc(it.year)}"></label></div>
-    <label>Genre<input id="f-genre" list="genres" maxlength="40" placeholder="trouvé automatiquement si vide" value="${esc(it.genre||'')}"><datalist id="genres">${[...new Set(S.items.map(i=>i.genre).filter(Boolean))].sort().map(g=>`<option value="${esc(g)}">`).join('')}</datalist></label>
+    <div class="fld"><label for="f-genre">Genre</label><div class="cb"><input id="f-genre" maxlength="40" autocomplete="off" placeholder="trouvé automatiquement si vide" value="${esc(it.genre||'')}" aria-controls="cb-list" aria-expanded="false"><button type="button" class="cb-arr" id="cb-arr" aria-label="Voir les genres proposés">▾</button><ul class="cb-list" id="cb-list" role="listbox" hidden></ul></div></div>
     ${m?`<label>Mon morceau préféré<input id="f-fav" placeholder="Titre du morceau" value="${esc(it.fav)}"></label>
     <div class="two"><label>Lien YouTube Music du morceau<input id="f-favYtm" type="url" placeholder="facultatif" value="${esc(it.favYtm)}"></label><label>Lien Spotify du morceau<input id="f-favSpotify" type="url" placeholder="facultatif" value="${esc(it.favSpotify)}"></label></div>
     <div class="two"><label>Lien YouTube Music de l'album<input id="f-ytm" type="url" placeholder="facultatif" value="${esc(it.ytm)}"></label><label>Lien Spotify de l'album<input id="f-spotify" type="url" placeholder="facultatif" value="${esc(it.spotify)}"></label></div>`
@@ -600,7 +608,21 @@ $('shelf').addEventListener('click',e=>{
   const s=e.target.closest('.sleeve');if(s){lastFocus=s;show(s.dataset.id,'album',false);return}
   if(e.target.closest('#btn-add')){lastFocus=e.target;form(null)}
 });
+/* genre picker: the arrow lists the genres already used, then the usual ones; typing narrows the list */
+const FILMG=['Drama','Comedy','Science Fiction','Sci-Fi & Fantasy','Action & Adventure','Thriller','Horror','Romance','Animation','Documentary','Kids & Family','Foreign','Independent','Musicals','Western'];
+const genreOpts=type=>{const fr=(a,b)=>a.localeCompare(b,'fr'),mine=[...new Set(S.items.filter(i=>i.type===type).map(i=>i.genre).filter(Boolean))].sort(fr);
+  return{mine,more:[...new Set(Object.entries(GFR).filter(([k])=>(type==='film')===FILMG.includes(k)).map(e=>e[1]))].filter(g=>!mine.includes(g)).sort(fr)}};
+function cbShow(all){const l=$('cb-list'),inp=$('f-genre');if(!l)return;const q=all?'':inp.value.trim().toLowerCase(),f=g=>!q||g.toLowerCase().includes(q);
+  const{mine,more}=genreOpts($('f').dataset.type),a=mine.filter(f),b=more.filter(f),li=g=>`<li role="option" data-g="${esc(g)}"${g===inp.value?' aria-selected="true"':''}>${esc(g)}</li>`;
+  l.innerHTML=(a.length?`<li class="cb-sep">Dans ma collection</li>`+a.map(li).join(''):'')+(b.length?`<li class="cb-sep">Autres genres</li>`+b.map(li).join(''):'');
+  l.hidden=!(a.length||b.length);inp.setAttribute('aria-expanded',!l.hidden)}
+const cbHide=()=>{const l=$('cb-list');if(l&&!l.hidden){l.hidden=true;$('f-genre').setAttribute('aria-expanded','false')}};
+ov.addEventListener('input',e=>{if(e.target.id==='f-genre')cbShow(false)});
+ov.addEventListener('keydown',e=>{if(e.target.id==='f-genre'&&e.key==='Escape'&&!$('cb-list').hidden){e.stopPropagation();cbHide()}},true);
 ov.addEventListener('click',e=>{
+  if(e.target.closest('#cb-arr')){if($('cb-list').hidden){cbShow(true);$('f-genre').focus()}else cbHide();return}
+  const go=e.target.closest('[data-g]');if(go){$('f-genre').value=go.dataset.g;cbHide();return}
+  if(!e.target.closest('.cb'))cbHide();
   if(e.target===ov||e.target.closest('#x')||e.target.closest('#cancel')){close();lastFocus?.focus?.();return}
   const ed=e.target.closest('[data-edit]');if(ed){form(S.items.find(i=>i.id===ed.dataset.edit));return}
   const md=e.target.closest('[data-mode]');if(md){show(md.dataset.it,md.dataset.mode,false);return}
