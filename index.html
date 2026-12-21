@@ -365,10 +365,12 @@ async function loadTracks(it){const key=it.title+'|'+it.by;if(tcache[key])return
     .map(x=>({n:x.trackName.slice(0,200),d:x.discNumber||1,ms:+x.trackTimeMillis||0}));if(!t.length)return null;
   tcache[key]=t;try{localStorage.setItem(TKEY,JSON.stringify(tcache))}catch(e){}return t}
 const tnorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s*[([].*?(remaster|version|edit|mix|mono|stereo|live|deluxe).*?[)\]]/g,'').replace(/\s+-\s+.*(remaster|version|edit|mix).*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+/* search text for a track: its name without "(2006 Remaster)" and the like, then the album title (more precise than the artist) */
+const tclean=x=>String(x).replace(/\s*[([][^)\]]*(remaster|version|edit|mix|mono|stereo|deluxe)[^)\]]*[)\]]/gi,'').replace(/\s+-\s+[^-]*(remaster|version|edit|mix)[^-]*$/i,'').trim();
 function tracksHtml(it,t){if(!t)return`<p class="tk-none">Liste des morceaux introuvable pour cet album.</p>`;
   const f=tnorm(it.fav),multi=t.some(x=>x.d>1),L=links(it),q=s=>encodeURIComponent(s);let n=0,dsc=0;
   return`<ol class="tk">${t.map(x=>{const fav=f&&tnorm(x.n)===f;n=x.d!==dsc?1:n+1;const h=multi&&x.d!==dsc?`<li class="tk-d">Disque ${x.d}</li>`:'';dsc=x.d;
-    const url=fav?L[S.service==='spotify'?'favSpotify':'favYtm']:S.service==='spotify'?'https://open.spotify.com/search/'+q(x.n+' '+it.by):'https://music.youtube.com/search?q='+q(x.n+' '+it.by);
+    const sq=tclean(x.n)+' '+it.title,url=fav?L[S.service==='spotify'?'favSpotify':'favYtm']:S.service==='spotify'?'https://open.spotify.com/search/'+q(sq):'https://music.youtube.com/search?q='+q(sq);
     return h+`<li${fav?' class="fav"':''}><a href="${esc(url)}" target="_blank" rel="noopener"><span class="tk-n">${fav?STAR:n}</span><span class="tk-t">${esc(x.n)}</span><span class="tk-m">${x.ms?Math.floor(x.ms/60000)+':'+String(Math.round(x.ms/1000)%60).padStart(2,'0'):''}</span></a></li>`}).join('')}</ol>`}
 async function findArt(it){
   const m=it.type==='music',x=await itunes(m?(/vari/i.test(it.by)?'':it.by+' ')+it.title:it.title+' '+(it.year||''),m?'album':'movie');
