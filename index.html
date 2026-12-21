@@ -80,6 +80,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .noresult{grid-column:1/-1;color:var(--mute);margin:10px 0 24px}
 .chgs{display:flex;gap:8px;flex-wrap:wrap}
 .rot{margin:0 0 30px}
+.fshelf{margin-bottom:34px}
+.fshelf h4{font:700 15px/1.2 Inter,sans-serif;color:var(--mute);margin:0 0 12px}
+.fslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.fslot{display:grid;gap:8px;min-width:0}
+.fslot .pst{all:unset;cursor:pointer;display:block;aspect-ratio:2/3;border-radius:6px;overflow:hidden;box-shadow:0 10px 22px #0009;background:var(--bg)}
+.fslot .pst>*{width:100%;height:100%;display:block}
+.fslot .pst.none{border:1.5px dashed var(--line);display:grid;place-items:center;color:var(--mute);box-shadow:none;font-size:28px}
+.fslot small{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:12px}
+.fslot small svg{width:12px;height:12px}
+.fslot small{white-space:nowrap}
+@media(max-width:560px){.fslot small svg{display:none}.fslots{padding:12px;gap:10px}}
+.fslot b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fslot .chg{margin:0;height:32px;font-size:13px;padding:0 10px;justify-self:start}
+.fres{color:var(--mute);font-size:13px;margin:10px 2px 0}
+.seen{color:var(--mute);font-size:14px;margin:12px 0 0}
 .wr-open{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin:0 0 26px;padding:18px 20px;border-radius:18px;border:0;cursor:pointer;text-align:left;color:var(--acc-ink);background:linear-gradient(120deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#000))}
 .wr-open b{display:block;font:800 22px/1.1 Archivo,Inter,sans-serif}
 .wr-open small{display:block;font-size:13px;opacity:.8;margin-top:4px}
@@ -294,6 +309,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
     </div>
   </header>
   <section class="wall" id="wall"></section>
+  <section class="fshelf" id="fshelf" hidden></section>
   <div class="shelfbar"><h4 id="shelf-h">Ma collection</h4><div class="vw" id="vw" role="group" aria-label="Classer par"><button data-vw="mine">Mon ordre</button><button data-vw="genre">Genre</button><button data-vw="year">Année</button></div><button class="chg" id="btn-order" aria-pressed="false">Réorganiser</button></div>
   <div class="srch" id="srch"><input id="q" type="search" autocomplete="off" placeholder="Rechercher un titre, un artiste, un genre…" aria-label="Rechercher dans la collection"></div>
   <main id="shelf" class="shelf" aria-live="polite"></main>
@@ -435,7 +451,7 @@ async function fillArt(){
 /* one-time: add Violator to existing saves */
 if(!S.addedViolator){if(!S.items.some(i=>i.title==='Violator')){const e={id:'vinyle-violator',type:'music',title:'Violator',by:'Depeche Mode',year:1990,color:'#ff6a3d',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68',spotify:'',fav:'The Sweetest Perfection',favYtm:'https://music.youtube.com/watch?v=TvyuSvMKVCQ',favSpotify:''};if(S.items.some(i=>i.id===e.id))e.id='vinyle-violator-2';S.items.splice(1,0,e)}S.addedViolator=true}
 /* albums I asked to add: added once to existing collections (also right after an online collection is adopted), then synced */
-const MINE=[{id:'vinyle-highway-to-hell',type:'music',title:'Highway to Hell',by:'AC/DC',year:1979,color:'#d0182c',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_ljCzkwI83r25upN0GqTnL0pSlKu5V7Es8',spotify:'',fav:'Highway to Hell',favYtm:'https://music.youtube.com/watch?v=ikFFVfObwss&list=OLAK5uy_ljCzkwI83r25upN0GqTnL0pSlKu5V7Es8',favSpotify:''},{id:'vinyle-death-stranding',type:'music',title:'Death Stranding (Songs From The Video Game)',by:'Artistes variés',year:2019,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mypM0V8QnsGjXK3_ezIYioNwgOzyKgUxM',spotify:'',fav:"Don't Be So Serious",favYtm:'https://music.youtube.com/watch?v=D56XxiS_pJ0',favSpotify:'https://open.spotify.com/search/Don%27t%20Be%20So%20Serious%20Low%20Roar'},{id:'vinyle-year-of-the-katt',type:'music',title:'Year of the Katt',by:'Mari Kattman',year:'',color:'#d65db1',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lypSe5lECXhTYb6vIrdJNNXJJV4obputE',spotify:'',fav:'Typical Girl',favYtm:'https://music.youtube.com/watch?v=DUTW75qlEyc',favSpotify:''},{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#f2a0b8',ownTheme:true,art:'covers/sweetboy.jpg',artTried:true,ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'Roommate',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
+const MINE=[{id:'film-evil-dead',type:'film',title:'Evil Dead',by:'Sam Raimi',year:1981,color:'#d0182c',trailer:'',review:'',slug:''},{id:'film-texas-chain-saw-massacre',type:'film',title:'The Texas Chain Saw Massacre',by:'Tobe Hooper',year:1974,color:'#ff6a3d',trailer:'',review:'',slug:''},{id:'film-obsession',type:'film',title:'Obsession',by:'Curry Barker',year:'',color:'#9b6b4a',trailer:'',review:'',slug:''},{id:'vinyle-highway-to-hell',type:'music',title:'Highway to Hell',by:'AC/DC',year:1979,color:'#d0182c',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_ljCzkwI83r25upN0GqTnL0pSlKu5V7Es8',spotify:'',fav:'Highway to Hell',favYtm:'https://music.youtube.com/watch?v=ikFFVfObwss&list=OLAK5uy_ljCzkwI83r25upN0GqTnL0pSlKu5V7Es8',favSpotify:''},{id:'vinyle-death-stranding',type:'music',title:'Death Stranding (Songs From The Video Game)',by:'Artistes variés',year:2019,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mypM0V8QnsGjXK3_ezIYioNwgOzyKgUxM',spotify:'',fav:"Don't Be So Serious",favYtm:'https://music.youtube.com/watch?v=D56XxiS_pJ0',favSpotify:'https://open.spotify.com/search/Don%27t%20Be%20So%20Serious%20Low%20Roar'},{id:'vinyle-year-of-the-katt',type:'music',title:'Year of the Katt',by:'Mari Kattman',year:'',color:'#d65db1',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lypSe5lECXhTYb6vIrdJNNXJJV4obputE',spotify:'',fav:'Typical Girl',favYtm:'https://music.youtube.com/watch?v=DUTW75qlEyc',favSpotify:''},{id:'vinyle-sweetboy',type:'music',title:'Sweetboy',by:'Malcolm Todd',year:2024,color:'#f2a0b8',ownTheme:true,art:'covers/sweetboy.jpg',artTried:true,ytm:'https://music.youtube.com/playlist?list=OLAK5uy_nPOpdiR2j1DdTfKY570Gt6jA9czqbfiKk',spotify:'',fav:'Roommate',favYtm:'https://music.youtube.com/watch?v=RvWSprRKZ4Y',favSpotify:''},{id:'vinyle-malcolm-todd',type:'music',title:'Malcolm Todd',by:'Malcolm Todd',year:2025,color:'#e8c547',ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k',spotify:'',fav:'Cheer Me On',favYtm:'https://music.youtube.com/watch?v=bT-747EMWds',favSpotify:''}];
 /* links I sent later: filled in once, only where the field is still empty */
 const PATCHES=[{key:'cta-bleu',title:'Construction Time Again',force:{color:'#39b9ea'}},{key:'sgr-bleu',title:'Some Great Reward',force:{color:'#60a2c3'}},{key:'mftm-beige',title:'Music for the Masses',force:{color:'#d4bf98'}},{key:'sofad-sup',title:'Songs of Faith and Devotion',force:{sup:'noir'}},{key:'sofad-mauve',title:'Songs of Faith and Devotion',force:{color:'#9a6fd1'}},{key:'sweetboy-rose',title:'Sweetboy',force:{color:'#f2a0b8',ownTheme:true}},{key:'sweetboy-fav',title:'Sweetboy',set:{fav:'Roommate'}},{key:'sweetboy-cover',title:'Sweetboy',force:{art:'covers/sweetboy.jpg',artTried:true}},{key:'malcolm-fav-ytm',title:'Malcolm Todd',set:{favYtm:'https://music.youtube.com/watch?v=bT-747EMWds'}},{key:'ds-ytm',title:'Death Stranding (Songs From The Video Game)',swap:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_mypM0V8QnsGjXK3_ezIYioNwgOzyKgUxM',favYtm:'https://music.youtube.com/watch?v=D56XxiS_pJ0'}},{key:'malcolm-ytm',title:'Malcolm Todd',set:{ytm:'https://music.youtube.com/playlist?list=OLAK5uy_lbe414Y-hniEcKcrszqEVyEmmCySVbt5k'}}];
 function addMine(){let ch=false;S.added=S.added||[];
@@ -443,6 +459,7 @@ function addMine(){let ch=false;S.added=S.added||[];
     if(!S.items.some(i=>i.title.toLowerCase()===m.title.toLowerCase()&&i.by.toLowerCase()===m.by.toLowerCase())){const e={...m};if(S.items.some(i=>i.id===e.id))e.id+='-2';const k=S.items.filter(i=>i.type==='music').length;S.items.splice(Math.min(k,2),0,e)}}
   for(const pa of PATCHES){if(S.added.includes(pa.key))continue;const e=S.items.find(i=>i.title===pa.title);if(!e)continue;
     S.added.push(pa.key);ch=true;for(const k in pa.set||{})if(!e[k])e[k]=pa.set[k];for(const k in pa.swap||{})if(!e[k]||/music\.youtube\.com\/search/.test(e[k]))e[k]=pa.swap[k];if(pa.force&&!okImg(e.img))Object.assign(e,pa.force)}
+  if(!S.added.includes('fslots-init')){S.added.push('fslots-init');ch=true;if(!Array.isArray(S.shelfF)||!S.shelfF.some(Boolean))S.shelfF=['film-evil-dead','film-texas-chain-saw-massacre','film-obsession'].map(t=>S.items.find(i=>i.id===t)?.id||'')}
   return ch}
 if(!S.violatorLinks){const e=S.items.find(i=>i.title==='Violator');if(e){if(!e.ytm)e.ytm='https://music.youtube.com/playlist?list=OLAK5uy_mb48avQCjHAcULhcoreHc9Fv1dam1yf68';if(!e.favYtm)e.favYtm='https://music.youtube.com/watch?v=TvyuSvMKVCQ'}S.violatorLinks=true}
 const save=local=>{if(!local)S.updatedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){setTimeout(()=>toast('Plus de place pour enregistrer les images'),0)}if(!local)Sync.later()};
@@ -556,11 +573,11 @@ function darkEdges(src){
       darkMemo[src]=d;res(d)};
     im.onerror=()=>{darkMemo[src]=false;res(false)};im.src=src})}
 /* wall history: every change of vinyl and every tag scan, kept in the synced data for the stats */
-const LOGK=['wall','haut','bas'];
+const LOGK=['wall','haut','bas','film','watch','slot1','slot2','slot3'];
 function ensureLog(){if(!Array.isArray(S.log))S.log=[];if(S.wall&&!S.log.some(e=>e.k==='wall'))S.log.unshift({t:Date.now(),k:'wall',id:S.wall})}
 function logEv(k,id){ensureLog();const now=Date.now(),last=S.log[S.log.length-1];
   if(k==='wall'&&S.log.filter(e=>e.k==='wall').pop()?.id===id)return false;
-  if(k!=='wall'&&last&&last.k===k&&last.id===id&&now-last.t<15000)return false;
+  if(k!=='wall'&&last&&last.k===k&&last.id===id&&now-last.t<(k==='watch'?3600e3:15000))return false;
   S.log.push({t:now,k,id});if(S.log.length>3000)S.log=S.log.slice(-3000);return true}
 const dur=ms=>{const m=Math.round(ms/60000),h=Math.floor(m/60),d=Math.floor(h/24);return m<60?m+' min':h<24?h+' h'+(m%60&&h<10?' '+String(m%60).padStart(2,'0'):''):d+' j'+(h%24?' '+h%24+' h':'')};
 /* when each vinyl last left the wall (now for the one on it), from the wall history */
@@ -584,7 +601,7 @@ let histAll=false;
 function histHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),W=L.filter(e=>e.k==='wall'),now=Date.now();
   const P=W.map((e,i)=>({id:e.id,a:e.t,b:i<W.length-1?W[i+1].t:0})).filter(x=>x.id&&S.items.some(i=>i.id===x.id)).reverse();if(!P.length)return'';
   const fd=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
-  const rows=(histAll?P:P.slice(0,8)).map(x=>{const it=S.items.find(i=>i.id===x.id),end=x.b||now,n=L.filter(e=>e.k!=='wall'&&e.id===x.id&&e.t>=x.a&&e.t<end).length;
+  const rows=(histAll?P:P.slice(0,8)).map(x=>{const it=S.items.find(i=>i.id===x.id),end=x.b||now,n=L.filter(e=>(e.k==='haut'||e.k==='bas')&&e.id===x.id&&e.t>=x.a&&e.t<end).length;
     return`<li data-st="${esc(x.id)}"${x.b?'':' class="now"'}><span class="c">${cover(it)}</span><span class="t"><small>${fd(x.a)}</small><b>${esc(it.title)}</b><span>${x.b?'Resté '+dur(end-x.a):'Au mur depuis '+dur(end-x.a)}${n?' · '+n+' scan'+(n>1?'s':''):''}</span></span></li>`}).join('');
   return`<div class="hist"><h4>Historique du mur</h4><ol class="tl">${rows}</ol>${P.length>8?`<button class="chg more" data-hist="1">${histAll?'Voir moins':'Voir tout ('+P.length+')'}</button>`:''}</div>`}
 /* the year on the wall, "Wrapped" style: every figure is clipped to the chosen year */
@@ -593,7 +610,7 @@ function wrapData(y){ensureLog();const a0=new Date(y,0,1).getTime(),a1=Math.min(
   const st={},get=id=>st[id]||(st[id]={id,dur:0,haut:0,bas:0,wall:0});let longest=null;const months=Array(12).fill(0);
   W.forEach((e,i)=>{if(!e.id)return;const b=i<W.length-1?W[i+1].t:Date.now(),s0=Math.max(e.t,a0),s1=Math.min(b,a1);if(s1<=s0)return;const x=get(e.id);x.dur+=s1-s0;if(e.t>=a0&&e.t<a1)x.wall++;
     if(!longest||s1-s0>longest.d)longest={id:e.id,d:s1-s0,from:s0}});
-  for(const e of L)if(e.k!=='wall'&&e.id&&e.t>=a0&&e.t<a1){get(e.id)[e.k]++;months[new Date(e.t).getMonth()]++}
+  for(const e of L)if((e.k==='haut'||e.k==='bas')&&e.id&&e.t>=a0&&e.t<a1){get(e.id)[e.k]++;months[new Date(e.t).getMonth()]++}
   const rows=Object.values(st).map(x=>({...x,it:S.items.find(i=>i.id===x.id)})).filter(x=>x.it);
   const g={};for(const x of rows){const k=x.it.genre||'';if(k)g[k]=(g[k]||0)+x.dur}
   return{y,rows,longest:longest&&{...longest,it:S.items.find(i=>i.id===longest.id)},months,genre:Object.entries(g).sort((a,b)=>b[1]-a[1])[0]?.[0]||'',
@@ -616,7 +633,7 @@ function wrapHtml(y){const d=wrapData(y),by=(k)=>[...d.rows].sort((a,b)=>b[k]-a[
 function openWrap(y){open(`<div class="bar"><span class="chip">Bilan de l'année</span>${XB}</div>${wrapHtml(y)}`)}
 function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Date.now(),st={},get=id=>st[id]||(st[id]={id,wall:0,dur:0,haut:0,bas:0});
   const W=L.filter(e=>e.k==='wall');W.forEach((e,i)=>{if(!e.id)return;const x=get(e.id);x.wall++;x.dur+=(i<W.length-1?W[i+1].t:now)-e.t});
-  for(const e of L)if(e.k!=='wall'&&e.id)get(e.id)[e.k]++;
+  for(const e of L)if((e.k==='haut'||e.k==='bas')&&e.id)get(e.id)[e.k]++;
   const rows=Object.values(st).map(x=>({...x,it:S.items.find(i=>i.id===x.id)})).filter(x=>x.it).sort((a,b)=>b.dur-a.dur||(b.haut+b.bas)-(a.haut+a.bas));
   const since=L.length?new Date(L[0].t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'',w=wallItem(),cur=W[W.length-1];
   const nh=L.filter(e=>e.k==='haut').length,nb=L.filter(e=>e.k==='bas').length,max=Math.max(1,...rows.map(x=>x.dur));
@@ -626,12 +643,30 @@ function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Dat
   const list=rows.length?`<ol class="rank">${rows.map((x,i)=>`<li data-st="${esc(x.id)}"><span class="n">${i+1}</span><span class="c">${cover(x.it)}</span><span class="t"><b>${esc(x.it.title)}</b><span>${esc(x.it.by)}</span><span>${x.wall} fois au mur · ${dur(x.dur)}</span><span class="bar"><i style="width:${Math.max(3,Math.round(x.dur/max*100))}%"></i></span></span><span class="sc"><span>Album <em>${x.haut}</em></span><span>Morceau <em>${x.bas}</em></span></span></li>`).join('')}</ol>`:'<p class="empty">Rien pour l\'instant : pose un vinyle au mur ou scanne un support.</p>';
   const yy=new Date().getFullYear(),wb=`<button class="wr-open" data-wrap="${yy}"><span><b>Ton bilan ${yy}</b><small>Ton album de l'année, tes scans, ton top 5…</small></span><span class="go">→</span></button>`;
   return`${wb}<h4>Statistiques du mur</h4><p class="since">${since?'Depuis le '+since:''}</p>${tiles}${rotHtml()}<h4>Classement par temps passé au mur</h4>${list}${histHtml()}`}
+/* film shelf: three fixed tags, each slot shows whichever steelbook is in it */
+const NSLOT=3,slotUrl=n=>`https://nathanpetit333.github.io/etagere/?v=3#t-film-${n}`;
+function fslots(){if(!Array.isArray(S.shelfF))S.shelfF=[];const ok=id=>S.items.some(i=>i.id===id&&i.type==='film'&&!i.wish);
+  for(let k=0;k<NSLOT;k++)if(!ok(S.shelfF[k]))S.shelfF[k]='';S.shelfF.length=NSLOT;return S.shelfF}
+const slotOf=id=>fslots().indexOf(id);
+function fshelfHtml(){const sl=fslots(),films=S.items.filter(i=>i.type==='film'&&!i.wish),res=films.filter(f=>!sl.includes(f.id));
+  return`<h4>Sur l'étagère</h4><div class="fslots">${sl.map((id,k)=>{const f=S.items.find(i=>i.id===id);
+    return`<div class="fslot"><button class="pst${f?'':' none'}" ${f?`data-fopen="${esc(id)}"`:`data-fslot="${k}"`} aria-label="${f?esc(f.title):'Choisir un film pour l\'emplacement '+(k+1)}">${f?cover(f):'+'}</button>
+      <small>${NFC.replace('#ece6dc','currentColor')}Emplacement ${k+1}</small><b>${f?esc(f.title):'Vide'}</b><button class="chg" data-fslot="${k}">Changer</button></div>`}).join('')}</div>
+    ${res.length&&sl.some(Boolean)?`<p class="fres">En réserve : ${res.map(f=>esc(f.title)).join(', ')}</p>`:''}`}
+function pickSlot(k){const films=S.items.filter(i=>i.type==='film'&&!i.wish),sl=fslots();
+  open(`<div class="bar"><h3>Quel film à l'emplacement ${k+1} ?</h3>${XB}</div>
+  <div class="pick"><div class="pickg">${films.map(f=>{const at=sl.indexOf(f.id);return`<button data-fput="${esc(f.id)}" data-k="${k}" aria-current="${at===k}">${cover(f)}<span>${esc(f.title)}</span><span class="sm">${at<0?'en réserve':at===k?'déjà ici':'emplacement '+(at+1)+' (échange)'}</span></button>`}).join('')}
+  ${sl[k]?`<button data-fput="" data-k="${k}"><span style="aspect-ratio:2/3;display:grid;place-items:center;border:1.5px dashed var(--line);border-radius:6px;color:var(--mute)">—</span><span>Laisser vide</span></button>`:''}</div>${films.length?'':'<p class="empty">Ajoute d\'abord un film.</p>'}</div>`)}
+function putSlot(id,k){const sl=fslots(),from=id?sl.indexOf(id):-1;if(from>=0&&from!==k)sl[from]=sl[k];sl[k]=id;logEv('slot'+(k+1),id);save();render()}
+const watches=id=>(S.log||[]).filter(e=>e.k==='watch'&&e.id===id).sort((a,b)=>a.t-b.t);
 function render(){
   if(!ov.classList.contains('on'))applyTheme(wallItem());
   $('tab-music').setAttribute('aria-pressed',tab==='music');
   $('tab-film').setAttribute('aria-pressed',tab==='film');$('tab-stats').setAttribute('aria-pressed',tab==='stats');
   const isSt=tab==='stats';$('stats').hidden=!isSt;$('shelf').hidden=isSt;if(isSt)$('srch').hidden=true;document.querySelector('.shelfbar').hidden=isSt;document.querySelector('.note').hidden=isSt;
   $('wishes').hidden=isSt;
+  $('fshelf').hidden=isSt||tab!=='film'||!S.items.some(i=>i.type==='film'&&!i.wish);
+  if(!$('fshelf').hidden)$('fshelf').innerHTML=fshelfHtml();
   if(isSt){$('wall').hidden=true;$('stats').innerHTML=statsHtml();return}
   const w=wallItem();
   $('wall').hidden=tab!=='music';
@@ -666,13 +701,16 @@ const nm={ytm:'YouTube Music',spotify:'Spotify'};
 const order=()=>{const p=S.service==='spotify'?'spotify':'ytm';return[p,p==='ytm'?'spotify':'ytm']};
 
 /* mode: 'album' (support du haut) or 'track' (support du bas) */
-function show(id,mode,scanned){
+function show(id,mode,scanned,slotN){
   const it=S.items.find(i=>i.id===id);if(!it)return;
   applyTheme(it);
   const L=links(it),m=it.type==='music',onWall=m&&it.id===S.wall,trk=m&&mode==='track';
   let head,acts,chip;
   if(!m){
-    chip='Tag · '+esc(it.id);head=`<h2>${esc(it.title)}</h2><p class="by">${esc(it.by)}${it.year?' · '+esc(it.year):''}</p>`;
+    const sk=slotOf(it.id),wv=watches(it.id),lw=wv[wv.length-1];
+    chip=sk>=0?'Emplacement '+(sk+1):'Film';head=`<h2>${esc(it.title)}</h2><p class="by">${esc(it.by)}${it.year?' · '+esc(it.year):''}</p>`;
+    var filmBits=it.wish?'':`<div class="onwall chgs"><button class="chg own" data-watch="${esc(it.id)}">🍿 Je le regarde ce soir</button>${sk>=0?`<button class="chg" data-fslot="${sk}">Changer de film ici</button>`:`<button class="chg" data-fslot="${Math.max(0,fslots().indexOf(''))}">Mettre sur l'étagère</button>`}</div>
+      <p class="seen">${wv.length?`Vu ${wv.length} fois · dernière fois le ${new Date(lw.t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}`:'Pas encore de séance notée'}</p>`;
     acts=`<a class="btn pri" href="${esc(L.trailer)}" target="_blank" rel="noopener">Voir la bande-annonce<small>YouTube</small></a><a class="btn" href="${esc(L.review)}" target="_blank" rel="noopener">Lire ma critique<small>Letterboxd</small></a>`;
   }else if(trk){
     chip=onWall?'Support du bas':'Morceau préféré';
@@ -690,8 +728,9 @@ function show(id,mode,scanned){
     acts=order().map((k,i)=>`<a class="btn ${i?'':'pri'}" href="${esc(L[k])}" target="_blank" rel="noopener">Écouter l'album sur ${nm[k]}</a>`).join('')
       +`<button class="btn ghost" data-mode="track" data-it="${esc(it.id)}"><span>${STAR}${it.fav?esc(it.fav):'Choisir mon morceau préféré'}</span><small>morceau préféré</small></button>`;
   }
-  const wallBits=it.wish?`<div class="onwall chgs"><button class="chg own" data-own="${esc(it.id)}">Je l'ai ! Ajouter à ma collection</button></div>`:m?(onWall?`<div class="onwall"><button class="chg" data-pick="1">Changer le vinyle au mur</button></div>`:`<div class="onwall chgs"><button class="chg" data-put="${esc(it.id)}">Mettre ce vinyle au mur</button>${randId===it.id?`<button class="chg" data-rand="${esc(it.id)}">Un autre au hasard</button>`:''}</div>`):'';
-  const url=onWall?`Tags fixés au mur, à écrire une seule fois avec NFC Tools :<br>Support du haut → <code>https://nathanpetit333.github.io/etagere/?v=3#t-support-haut</code><br>Support du bas → <code>https://nathanpetit333.github.io/etagere/?v=3#t-support-bas</code>`
+  const wallBits=!m&&!it.wish?filmBits:it.wish?`<div class="onwall chgs"><button class="chg own" data-own="${esc(it.id)}">Je l'ai ! Ajouter à ma collection</button></div>`:m?(onWall?`<div class="onwall"><button class="chg" data-pick="1">Changer le vinyle au mur</button></div>`:`<div class="onwall chgs"><button class="chg" data-put="${esc(it.id)}">Mettre ce vinyle au mur</button>${randId===it.id?`<button class="chg" data-rand="${esc(it.id)}">Un autre au hasard</button>`:''}</div>`):'';
+  const sk2=m?-1:slotOf(it.id);
+  const url=sk2>=0?`Tag de l'emplacement ${sk2+1}, à écrire une seule fois avec NFC Tools (tag anti-métal ou sur le bord de l'étagère) :<br><code>${slotUrl(sk2+1)}</code>`:onWall?`Tags fixés au mur, à écrire une seule fois avec NFC Tools :<br>Support du haut → <code>https://nathanpetit333.github.io/etagere/?v=3#t-support-haut</code><br>Support du bas → <code>https://nathanpetit333.github.io/etagere/?v=3#t-support-bas</code>`
     :`À écrire sur un tag avec NFC Tools : <code>https://nathanpetit333.github.io/etagere/?v=3#t-${esc(it.id)}</code>`;
   if(it.wish)chip='Liste d\'envies';
   open(`<div class="bar"><span class="chip">${scanned?'<i></i>Tag scanné · ':''}${chip}</span>${XB}</div>
@@ -782,7 +821,7 @@ function parseColl(txt){
     if(!/^#[0-9a-f]{6}$/i.test(o.color))o.color=PAL[0];
     if(okImg(i.img))o.img=i.img;o.ownTheme=i.ownTheme===true;o.sup=i.sup==='noir'||i.sup==='gris'?i.sup:'';o.artTried=!!o.art;o.genre=o.genre.slice(0,40);o.genreTried=i.genreTried===true||!!o.genre;if(i.wish===true)o.wish=true;return o});
   if(!items.length)return null;
-  return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,tint:d.tint!==false,added:Array.isArray(d.added)?d.added.filter(x=>typeof x==='string'):[],log:Array.isArray(d.log)?d.log.filter(e=>e&&typeof e.t==='number'&&isFinite(e.t)&&LOGK.includes(e.k)&&typeof e.id==='string'&&/^[a-z0-9-]*$/.test(e.id)).slice(-3000).map(e=>({t:e.t,k:e.k,id:e.id})):[],letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
+  return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,tint:d.tint!==false,added:Array.isArray(d.added)?d.added.filter(x=>typeof x==='string'):[],log:Array.isArray(d.log)?d.log.filter(e=>e&&typeof e.t==='number'&&isFinite(e.t)&&LOGK.includes(e.k)&&typeof e.id==='string'&&/^[a-z0-9-]*$/.test(e.id)).slice(-3000).map(e=>({t:e.t,k:e.k,id:e.id})):[],shelfF:Array.isArray(d.shelfF)?d.shelfF.slice(0,3).map(x=>typeof x==='string'&&items.some(i=>i.id===x)?x:''):[],letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
     addedEden:true,addedChoke:true,addedViolator:true,violatorLinks:true,updatedAt:Number(d.updatedAt)||0};
 }
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)};
@@ -812,6 +851,8 @@ $('shelf').addEventListener('dragstart',e=>{const sl=e.target.closest('.slot[dat
 $('shelf').addEventListener('dragover',e=>{if(!dragId)return;const sl=e.target.closest('.slot[data-id]');if(!sl)return;e.preventDefault();for(const x of $('shelf').querySelectorAll('.over'))x.classList.remove('over');if(sl.dataset.id!==dragId)sl.classList.add('over')});
 $('shelf').addEventListener('drop',e=>{if(!dragId)return;e.preventDefault();const sl=e.target.closest('.slot[data-id]');const id=dragId;dragId=null;if(!sl)return render();
   const same=S.items.filter(i=>i.type===tab&&!i.wish);moveItem(id,same.findIndex(i=>i.id===sl.dataset.id))});
+$('fshelf').addEventListener('click',e=>{const o=e.target.closest('[data-fopen]');if(o){lastFocus=o;show(o.dataset.fopen,'album',false);return}
+  const c=e.target.closest('[data-fslot]');if(c){lastFocus=c;pickSlot(+c.dataset.fslot)}});
 $('wishes').addEventListener('click',e=>{const s=e.target.closest('.sleeve');if(s){lastFocus=s;show(s.dataset.id,'album',false);return}if(e.target.closest('#btn-wish')){lastFocus=e.target;form(null,true)}});
 $('shelf').addEventListener('dragend',()=>{if(dragId){dragId=null;render()}});
 $('shelf').addEventListener('click',e=>{
@@ -842,6 +883,9 @@ ov.addEventListener('click',e=>{
   const dl=e.target.closest('[data-del]');
   if(dl){if(dl.dataset.sure){S.items=S.items.filter(i=>i.id!==dl.dataset.del);if(S.wall===dl.dataset.del){S.wall='';logEv('wall','')}save();render();close();toast('Retiré de l\'étagère')}else{dl.dataset.sure=1;dl.textContent='Confirmer la suppression'}return}
   const pk=e.target.closest('[data-pick]');if(pk){pick();return}
+  const fp=e.target.closest('[data-fput]');if(fp){const k=+fp.dataset.k,id=fp.dataset.fput;putSlot(id,k);if(id){show(id,'album',false);toast('Posé à l\'emplacement '+(k+1))}else{close();toast('Emplacement '+(k+1)+' vidé')}return}
+  const fs2=e.target.closest('[data-fslot]');if(fs2){pickSlot(+fs2.dataset.fslot);return}
+  const wt=e.target.closest('[data-watch]');if(wt){logEv('watch',wt.dataset.watch);save();show(wt.dataset.watch,'album',false);toast('Bonne séance 🍿');return}
   const wy=e.target.closest('[data-wy]');if(wy){openWrap(+wy.dataset.wy);return}
   const rd=e.target.closest('[data-rand]');if(rd){suggest(rd.dataset.rand);return}
   const ow=e.target.closest('[data-own]');if(ow){const it=S.items.find(i=>i.id===ow.dataset.own);if(it){delete it.wish;const rest=S.items.filter(i=>i!==it),k=rest.filter(i=>i.type===it.type&&!i.wish).length;
@@ -907,6 +951,7 @@ const route=()=>{const h=location.hash.slice(1);if(!h.startsWith('t-'))return;co
     if(trk&&(w.fav||w[fk])&&S.direct!==false){const L=links(w),svc=order()[0],url=L[fk];
       history.replaceState(null,'',location.pathname+location.search);toast('Ouverture de '+nm[svc]+'…');setTimeout(()=>{location.href=url},350)}
     return}
+  const fm=k.match(/^film-([1-3])$/);if(fm){tab='film';render();const n=+fm[1]-1,id=fslots()[n];if(!id){pickSlot(n);return}if(logEv('film',id))save();show(id,'album',true,n);return}
   const it=S.items.find(i=>i.id===k);if(it){tab=it.type;render();show(it.id,'album',true)}};
 const minePending=addMine();if(minePending)save(true);
 const logStart=!Array.isArray(S.log);
