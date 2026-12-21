@@ -86,12 +86,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .tks summary::after{content:'▾';color:var(--mute);transition:transform .2s}
 .tks[open] summary::after{transform:rotate(180deg)}
 .tk{list-style:none;margin:0;padding:0 8px 8px}
-.tk li a{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:15px}
-.tk li a:hover{background:var(--line)}
+.tk .tr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:15px}
+.tk a.tr:hover{filter:brightness(1.15)}
 .tk-n{color:var(--mute);font-size:13px;text-align:right;display:flex;justify-content:flex-end}
 .tk-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tk-m{color:var(--mute);font-size:13px}
-.tk li.fav a{background:color-mix(in srgb,var(--acc) 18%,transparent);font-weight:600}
+.tk li.fav .tr{background:color-mix(in srgb,var(--acc) 18%,transparent);font-weight:600}
 .tk li.fav .tk-n{color:var(--acc)}
 .tk-d{padding:12px 10px 4px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
 .tk-none{color:var(--mute);font-size:14px;margin:0;padding:0 18px 16px}
@@ -357,21 +357,25 @@ const jsonp=url=>new Promise(res=>{const cb='__it'+(++jp),sc=document.createElem
   sc.src=url+'&callback='+cb;document.head.appendChild(sc)});
 const itunes=(term,entity)=>jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=${entity}&limit=1&country=FR`).then(r=>r&&r[0]||null);
 /* tracklist: the album in the catalogue, then its songs; kept on this device only */
-const TKEY='etagere.tracks';let tcache={};try{tcache=JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){}
+const TKEY='etagere.tracks2';try{localStorage.removeItem('etagere.tracks')}catch(e){}let tcache={};try{tcache=JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){}
+/* the right album among several results: same artist (unless various artists), then the closest title, then the original over deluxe or live */
+const an=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+async function findAlbum(it){const va=/vari/i.test(it.by),r=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent((va?'':it.by+' ')+it.title)}&entity=album&limit=25&country=FR`);if(!r)return null;
+  const T=an(it.title),A=an(it.by),sc=x=>{const t=an(x.collectionName),a=an(x.artistName);if(!va&&!(a===A||a.includes(A)||A.includes(a)))return-1;
+    return(t===T?6:t.startsWith(T)||T.startsWith(t)?3:t.includes(T)?1:-1)-(/deluxe|live|edition|anniversary|remaster|expanded|instrumental/.test(t)&&!/deluxe|live|edition|anniversary|remaster|expanded|instrumental/.test(T)?1:0)};
+  return r.filter(x=>x&&x.collectionId).map(x=>({x,s:sc(x)})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s)[0]?.x||null}
 async function loadTracks(it){const key=it.title+'|'+it.by;if(tcache[key])return tcache[key];
-  const al=await itunes((/vari/i.test(it.by)?'':it.by+' ')+it.title,'album');if(!al||!al.collectionId)return null;
+  const al=await findAlbum(it);if(!al)return null;
   const r=await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(al.collectionId)}&entity=song&country=FR&limit=200`);if(!r)return null;
   const t=r.filter(x=>x&&x.wrapperType==='track'&&typeof x.trackName==='string').sort((a,b)=>(a.discNumber||1)-(b.discNumber||1)||(a.trackNumber||0)-(b.trackNumber||0))
     .map(x=>({n:x.trackName.slice(0,200),d:x.discNumber||1,ms:+x.trackTimeMillis||0}));if(!t.length)return null;
   tcache[key]=t;try{localStorage.setItem(TKEY,JSON.stringify(tcache))}catch(e){}return t}
 const tnorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s*[([].*?(remaster|version|edit|mix|mono|stereo|live|deluxe).*?[)\]]/g,'').replace(/\s+-\s+.*(remaster|version|edit|mix).*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
-/* search text for a track: its name without "(2006 Remaster)" and the like, then the album title (more precise than the artist) */
-const tclean=x=>String(x).replace(/\s*[([][^)\]]*(remaster|version|edit|mix|mono|stereo|deluxe)[^)\]]*[)\]]/gi,'').replace(/\s+-\s+[^-]*(remaster|version|edit|mix)[^-]*$/i,'').trim();
 function tracksHtml(it,t){if(!t)return`<p class="tk-none">Liste des morceaux introuvable pour cet album.</p>`;
   const f=tnorm(it.fav),multi=t.some(x=>x.d>1),L=links(it),q=s=>encodeURIComponent(s);let n=0,dsc=0;
   return`<ol class="tk">${t.map(x=>{const fav=f&&tnorm(x.n)===f;n=x.d!==dsc?1:n+1;const h=multi&&x.d!==dsc?`<li class="tk-d">Disque ${x.d}</li>`:'';dsc=x.d;
-    const sq=tclean(x.n)+' '+it.title,url=fav?L[S.service==='spotify'?'favSpotify':'favYtm']:S.service==='spotify'?'https://open.spotify.com/search/'+q(sq):'https://music.youtube.com/search?q='+q(sq);
-    return h+`<li${fav?' class="fav"':''}><a href="${esc(url)}" target="_blank" rel="noopener"><span class="tk-n">${fav?STAR:n}</span><span class="tk-t">${esc(x.n)}</span><span class="tk-m">${x.ms?Math.floor(x.ms/60000)+':'+String(Math.round(x.ms/1000)%60).padStart(2,'0'):''}</span></a></li>`}).join('')}</ol>`}
+    const row=`<span class="tk-n">${fav?STAR:n}</span><span class="tk-t">${esc(x.n)}</span><span class="tk-m">${x.ms?Math.floor(x.ms/60000)+':'+String(Math.round(x.ms/1000)%60).padStart(2,'0'):''}</span>`;
+    return h+(fav?`<li class="fav"><a class="tr" href="${esc(L[S.service==='spotify'?'favSpotify':'favYtm'])}" target="_blank" rel="noopener">${row}</a></li>`:`<li><span class="tr">${row}</span></li>`)}).join('')}</ol>`}
 async function findArt(it){
   const m=it.type==='music',x=await itunes(m?(/vari/i.test(it.by)?'':it.by+' ')+it.title:it.title+' '+(it.year||''),m?'album':'movie');
   const u=x&&x.artworkUrl100?x.artworkUrl100.replace(/\/\d+x\d+bb\./,m?'/600x600bb.':'/600x900bb.'):'';
@@ -380,7 +384,7 @@ async function findArt(it){
 /* genre from the same catalogue, in French where the name is known */
 const GFR={'Alternative':'Alternatif','Electronic':'Électro','Dance':'Dance','Hip-Hop/Rap':'Rap','Rap':'Rap','R&B/Soul':'R&B / Soul','Soul':'Soul','Soundtrack':'Bande originale','Original Score':'Bande originale','Metal':'Metal','Hard Rock':'Hard rock','Rock':'Rock','Pop':'Pop','Indie Pop':'Pop indé','Indie Rock':'Rock indé','Singer/Songwriter':'Auteur-compositeur','Jazz':'Jazz','Classical':'Classique','Country':'Country','Blues':'Blues','Reggae':'Reggae','Folk':'Folk','French Pop':'Variété française','Punk':'Punk','New Wave':'New wave','Synth-Pop':'Synth-pop','Drama':'Drame','Comedy':'Comédie','Science Fiction':'Science-fiction','Sci-Fi & Fantasy':'SF & fantastique','Action & Adventure':'Action & aventure','Thriller':'Thriller','Horror':'Horreur','Romance':'Romance','Animation':'Animation','Documentary':'Documentaire','Kids & Family':'Famille','Foreign':'Étranger','Independent':'Indépendant','Music':'Musique','Musicals':'Comédie musicale','Western':'Western'};
 async function findGenre(it){
-  const m=it.type==='music',x=await itunes(m?(/vari/i.test(it.by)?'':it.by+' ')+it.title:it.title+' '+(it.year||''),m?'album':'movie');
+  const m=it.type==='music',x=m?await findAlbum(it):await itunes(m?(/vari/i.test(it.by)?'':it.by+' ')+it.title:it.title+' '+(it.year||''),m?'album':'movie');
   const g=x&&typeof x.primaryGenreName==='string'?x.primaryGenreName.trim().slice(0,40):'';return GFR[g]||g}
 async function fillGenre(){let n=0;
   for(const it of S.items){if(it.genre||it.genreTried)continue;const g=await findGenre(it);if(it.genre)continue;it.genre=g;it.genreTried=true;n++;save(true);render()}
