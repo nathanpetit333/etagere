@@ -80,6 +80,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .noresult{grid-column:1/-1;color:var(--mute);margin:10px 0 24px}
 .chgs{display:flex;gap:8px;flex-wrap:wrap}
 .rot{margin:0 0 30px}
+.tks{margin-top:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.tks summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.tks summary::-webkit-details-marker{display:none}
+.tks summary::after{content:'▾';color:var(--mute);transition:transform .2s}
+.tks[open] summary::after{transform:rotate(180deg)}
+.tk{list-style:none;margin:0;padding:0 8px 8px}
+.tk li a{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:15px}
+.tk li a:hover{background:var(--line)}
+.tk-n{color:var(--mute);font-size:13px;text-align:right;display:flex;justify-content:flex-end}
+.tk-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tk-m{color:var(--mute);font-size:13px}
+.tk li.fav a{background:color-mix(in srgb,var(--acc) 18%,transparent);font-weight:600}
+.tk li.fav .tk-n{color:var(--acc)}
+.tk-d{padding:12px 10px 4px;color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.tk-none{color:var(--mute);font-size:14px;margin:0;padding:0 18px 16px}
 .hist{margin:30px 0 0}
 .tl{list-style:none;margin:0 0 0 7px;padding:0 0 0 14px;border-left:2px solid var(--line)}
 .tl li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0 8px 12px;cursor:pointer}
@@ -336,10 +351,25 @@ if(!S.addedEden){if(!S.items.some(i=>i.title==='Take Me Back to Eden')){const e=
 if(!S.addedChoke){const e=S.items.find(i=>i.title==='Take Me Back to Eden');if(e&&!e.favYtm)e.favYtm='https://music.youtube.com/watch?v=8kf0DpAwK1A';S.addedChoke=true}
 /* real covers and posters, looked up once per item in the iTunes catalogue */
 let jp=0;
-const itunes=(term,entity)=>new Promise(res=>{const cb='__it'+(++jp),sc=document.createElement('script');let done=false;
+const jsonp=url=>new Promise(res=>{const cb='__it'+(++jp),sc=document.createElement('script');let done=false;
   const end=v=>{if(done)return;done=true;delete window[cb];sc.remove();res(v)};
-  window[cb]=d=>end(d&&d.results&&d.results[0]||null);sc.onerror=()=>end(null);setTimeout(()=>end(null),8000);
-  sc.src=`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=${entity}&limit=1&country=FR&callback=${cb}`;document.head.appendChild(sc)});
+  window[cb]=d=>end(d&&Array.isArray(d.results)?d.results:null);sc.onerror=()=>end(null);setTimeout(()=>end(null),8000);
+  sc.src=url+'&callback='+cb;document.head.appendChild(sc)});
+const itunes=(term,entity)=>jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=${entity}&limit=1&country=FR`).then(r=>r&&r[0]||null);
+/* tracklist: the album in the catalogue, then its songs; kept on this device only */
+const TKEY='etagere.tracks';let tcache={};try{tcache=JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){}
+async function loadTracks(it){const key=it.title+'|'+it.by;if(tcache[key])return tcache[key];
+  const al=await itunes((/vari/i.test(it.by)?'':it.by+' ')+it.title,'album');if(!al||!al.collectionId)return null;
+  const r=await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(al.collectionId)}&entity=song&country=FR&limit=200`);if(!r)return null;
+  const t=r.filter(x=>x&&x.wrapperType==='track'&&typeof x.trackName==='string').sort((a,b)=>(a.discNumber||1)-(b.discNumber||1)||(a.trackNumber||0)-(b.trackNumber||0))
+    .map(x=>({n:x.trackName.slice(0,200),d:x.discNumber||1,ms:+x.trackTimeMillis||0}));if(!t.length)return null;
+  tcache[key]=t;try{localStorage.setItem(TKEY,JSON.stringify(tcache))}catch(e){}return t}
+const tnorm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s*[([].*?(remaster|version|edit|mix|mono|stereo|live|deluxe).*?[)\]]/g,'').replace(/\s+-\s+.*(remaster|version|edit|mix).*$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+function tracksHtml(it,t){if(!t)return`<p class="tk-none">Liste des morceaux introuvable pour cet album.</p>`;
+  const f=tnorm(it.fav),multi=t.some(x=>x.d>1),L=links(it),q=s=>encodeURIComponent(s);let n=0,dsc=0;
+  return`<ol class="tk">${t.map(x=>{const fav=f&&tnorm(x.n)===f;n=x.d!==dsc?1:n+1;const h=multi&&x.d!==dsc?`<li class="tk-d">Disque ${x.d}</li>`:'';dsc=x.d;
+    const url=fav?L[S.service==='spotify'?'favSpotify':'favYtm']:S.service==='spotify'?'https://open.spotify.com/search/'+q(x.n+' '+it.by):'https://music.youtube.com/search?q='+q(x.n+' '+it.by);
+    return h+`<li${fav?' class="fav"':''}><a href="${esc(url)}" target="_blank" rel="noopener"><span class="tk-n">${fav?STAR:n}</span><span class="tk-t">${esc(x.n)}</span><span class="tk-m">${x.ms?Math.floor(x.ms/60000)+':'+String(Math.round(x.ms/1000)%60).padStart(2,'0'):''}</span></a></li>`}).join('')}</ol>`}
 async function findArt(it){
   const m=it.type==='music',x=await itunes(m?(/vari/i.test(it.by)?'':it.by+' ')+it.title:it.title+' '+(it.year||''),m?'album':'movie');
   const u=x&&x.artworkUrl100?x.artworkUrl100.replace(/\/\d+x\d+bb\./,m?'/600x600bb.':'/600x900bb.'):'';
@@ -587,9 +617,11 @@ function show(id,mode,scanned){
     :`À écrire sur un tag avec NFC Tools : <code>https://nathanpetit333.github.io/etagere/?v=3#t-${esc(it.id)}</code>`;
   open(`<div class="bar"><span class="chip">${scanned?'<i></i>Tag scanné · ':''}${chip}</span>${XB}</div>
   <div class="stage ${m?'':'film'} ${trk?'trk':''}"><div class="art"><div class="disc">${disc(it.color)}</div><div class="cov">${cover(it)}</div></div>
-  <div>${head}<div class="acts">${acts}</div>${wallBits}
+  <div>${head}<div class="acts">${acts}</div>${wallBits}${m&&!trk?`<details class="tks" id="tks"><summary>Liste des morceaux</summary><div id="tks-b"><p class="tk-none">Chargement…</p></div></details>`:''}
   <div class="minor"><button class="lk" data-edit="${esc(it.id)}">Modifier</button><button class="lk" data-del="${esc(it.id)}">Retirer de l'étagère</button></div></div></div>
   <div class="url">${url}</div>`);
+  const tk=$('tks');if(tk)tk.addEventListener('toggle',()=>{if(!tk.open||tk.dataset.done)return;tk.dataset.done=1;
+    loadTracks(it).then(t=>{if(!tk.isConnected)return;$('tks-b').innerHTML=tracksHtml(it,t);if(t)tk.querySelector('summary').textContent='Liste des morceaux ('+t.length+')';if(!t)delete tk.dataset.done})});
   $('x').focus();
 }
 
