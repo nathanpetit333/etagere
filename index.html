@@ -30,6 +30,8 @@ h1{font:800 clamp(34px,6vw,50px)/1.05 Archivo,sans-serif;letter-spacing:-.02em;m
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .ib{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;display:grid;place-items:center}
 .ib:hover,.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]:hover{color:var(--bg)}
+[hidden]{display:none!important}
 .ib svg{width:20px;height:20px}
 button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 22px}
@@ -48,6 +50,27 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .add{all:unset;cursor:pointer;aspect-ratio:var(--ar);border:1.5px dashed var(--line);border-radius:3px;display:grid;place-items:center;color:var(--mute);text-align:center;font-size:14px}
 .add:hover{color:var(--ink);border-color:var(--mute)}
 .note{color:var(--mute);font-size:13px;margin-top:26px}
+.stats h4{font:700 15px/1.2 Inter,sans-serif;color:var(--mute);margin:0 0 12px}
+.stats .since{color:var(--mute);font-size:14px;margin:-4px 0 18px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:30px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
+.tile small{display:block;color:var(--mute);font-size:13px;margin-bottom:6px}
+.tile b{display:block;font:700 26px/1.1 Archivo,Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{display:block;color:var(--mute);font-size:13px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rank li{display:grid;grid-template-columns:22px 56px minmax(0,1fr) auto;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px 10px 10px;cursor:pointer}
+.rank .n{color:var(--mute);font-size:14px;text-align:right}
+.rank .c{width:56px;height:56px;border-radius:6px;overflow:hidden}
+.rank .c>*{width:100%;height:100%}
+.rank .t{min-width:0}
+.rank .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .t span{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .bar{height:4px;border-radius:2px;background:var(--line);margin-top:7px;overflow:hidden}
+.rank .bar i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.rank .sc{display:grid;gap:2px;text-align:right;font-size:13px;color:var(--mute);white-space:nowrap}
+.rank .sc em{font-style:normal;color:var(--ink);font-weight:600}
+.stats .empty{color:var(--mute)}
+@media(max-width:560px){.tiles{grid-template-columns:1fr 1fr}.tiles .tile:first-child{grid-column:1/-1}}
 .empty{color:var(--mute);padding:40px 0}
 .wall{margin-bottom:34px}
 .shelfbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px;margin:0 0 4px}
@@ -195,6 +218,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
       <div class="seg" role="group" aria-label="Catégorie">
         <button id="tab-music" aria-pressed="true">Musique</button>
         <button id="tab-film" aria-pressed="false">Films</button>
+        <button id="tab-stats" aria-pressed="false">Stats</button>
       </div>
       <button class="ib" id="btn-settings" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
@@ -202,6 +226,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
   <section class="wall" id="wall"></section>
   <div class="shelfbar"><h4 id="shelf-h">Ma collection</h4><div class="vw" id="vw" role="group" aria-label="Classer par"><button data-vw="mine">Mon ordre</button><button data-vw="genre">Genre</button><button data-vw="year">Année</button></div><button class="chg" id="btn-order" aria-pressed="false">Réorganiser</button></div>
   <main id="shelf" class="shelf" aria-live="polite"></main>
+  <section id="stats" class="stats" hidden></section>
   <p class="note">Les pochettes viennent du catalogue Apple Music quand elles sont trouvées. Les liens ouvrent une recherche tant que tu n'as pas collé un lien direct.</p>
 </div>
 
@@ -268,7 +293,9 @@ const Sync={
       else{
         this.cfg.sha=g.sha;
         const local=S.updatedAt||0,remote=g.data.updatedAt||0;
-        if(first||remote>local){S=Object.assign(g.data,{direct:g.data.direct,added:Array.isArray(g.data.added)?g.data.added:[]});this.cfg.synced=remote;this.store();if(addMine())save();else save(true);render();fillArt()}
+        if(first||remote>local){const mine=Array.isArray(S.log)?S.log:[];S=Object.assign(g.data,{direct:g.data.direct,added:Array.isArray(g.data.added)?g.data.added:[]});this.cfg.synced=remote;this.store();
+          const seen=new Set((S.log||[]).map(e=>e.t+e.k+e.id)),extra=mine.filter(e=>!seen.has(e.t+e.k+e.id));if(extra.length){S.log=[...(S.log||[]),...extra].sort((a,b)=>a.t-b.t).slice(-3000)}
+          if(addMine()||extra.length)save();else save(true);render();fillArt()}
         else if(local>(this.cfg.synced||0)){await this.put()}
         this.store();this.say('Synchronisé à '+this.time());
       }
@@ -429,10 +456,31 @@ function darkEdges(src){
       d=top<38&&bot<38}catch(e){d=false}
       darkMemo[src]=d;res(d)};
     im.onerror=()=>{darkMemo[src]=false;res(false)};im.src=src})}
+/* wall history: every change of vinyl and every tag scan, kept in the synced data for the stats */
+const LOGK=['wall','haut','bas'];
+function ensureLog(){if(!Array.isArray(S.log))S.log=[];if(S.wall&&!S.log.some(e=>e.k==='wall'))S.log.unshift({t:Date.now(),k:'wall',id:S.wall})}
+function logEv(k,id){ensureLog();const now=Date.now(),last=S.log[S.log.length-1];
+  if(k==='wall'&&S.log.filter(e=>e.k==='wall').pop()?.id===id)return false;
+  if(k!=='wall'&&last&&last.k===k&&last.id===id&&now-last.t<15000)return false;
+  S.log.push({t:now,k,id});if(S.log.length>3000)S.log=S.log.slice(-3000);return true}
+const dur=ms=>{const m=Math.round(ms/60000),h=Math.floor(m/60),d=Math.floor(h/24);return m<60?m+' min':h<48?h+' h'+(m%60&&h<10?' '+String(m%60).padStart(2,'0'):''):d+' j'+(h%24?' '+h%24+' h':'')};
+function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Date.now(),st={},get=id=>st[id]||(st[id]={id,wall:0,dur:0,haut:0,bas:0});
+  const W=L.filter(e=>e.k==='wall');W.forEach((e,i)=>{if(!e.id)return;const x=get(e.id);x.wall++;x.dur+=(i<W.length-1?W[i+1].t:now)-e.t});
+  for(const e of L)if(e.k!=='wall'&&e.id)get(e.id)[e.k]++;
+  const rows=Object.values(st).map(x=>({...x,it:S.items.find(i=>i.id===x.id)})).filter(x=>x.it).sort((a,b)=>b.dur-a.dur||(b.haut+b.bas)-(a.haut+a.bas));
+  const since=L.length?new Date(L[0].t).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'',w=wallItem(),cur=W[W.length-1];
+  const nh=L.filter(e=>e.k==='haut').length,nb=L.filter(e=>e.k==='bas').length,max=Math.max(1,...rows.map(x=>x.dur));
+  const tiles=`<div class="tiles"><div class="tile"><small>Au mur en ce moment</small><b>${w?esc(w.title):'—'}</b><span>${w&&cur&&cur.id===w.id?'depuis '+dur(now-cur.t):'&nbsp;'}</span></div>
+    <div class="tile"><small>Scans des supports</small><b>${nh+nb}</b><span>${nh} en haut · ${nb} en bas</span></div>
+    <div class="tile"><small>Vinyles passés au mur</small><b>${rows.length}</b><span>${W.length} changement${W.length>1?'s':''}</span></div></div>`;
+  const list=rows.length?`<ol class="rank">${rows.map((x,i)=>`<li data-st="${esc(x.id)}"><span class="n">${i+1}</span><span class="c">${cover(x.it)}</span><span class="t"><b>${esc(x.it.title)}</b><span>${esc(x.it.by)}</span><span>${x.wall} fois au mur · ${dur(x.dur)}</span><span class="bar"><i style="width:${Math.max(3,Math.round(x.dur/max*100))}%"></i></span></span><span class="sc"><span>Album <em>${x.haut}</em></span><span>Morceau <em>${x.bas}</em></span></span></li>`).join('')}</ol>`:'<p class="empty">Rien pour l\'instant : pose un vinyle au mur ou scanne un support.</p>';
+  return`<h4>Statistiques du mur</h4><p class="since">${since?'Depuis le '+since:''}</p>${tiles}<h4>Classement par temps passé au mur</h4>${list}`}
 function render(){
   if(!ov.classList.contains('on'))applyTheme(wallItem());
   $('tab-music').setAttribute('aria-pressed',tab==='music');
-  $('tab-film').setAttribute('aria-pressed',tab==='film');
+  $('tab-film').setAttribute('aria-pressed',tab==='film');$('tab-stats').setAttribute('aria-pressed',tab==='stats');
+  const isSt=tab==='stats';$('stats').hidden=!isSt;$('shelf').hidden=isSt;document.querySelector('.shelfbar').hidden=isSt;document.querySelector('.note').hidden=isSt;
+  if(isSt){$('wall').hidden=true;$('stats').innerHTML=statsHtml();return}
   const w=wallItem();
   $('wall').hidden=tab!=='music';
   $('wall').innerHTML=`<h4>Au mur</h4><div class="ledge"><button class="th ${w?'':'none'}" data-wall="album" aria-label="Ouvrir le vinyle au mur">${w?cover(w):'+'}</button><div>
@@ -574,13 +622,15 @@ function parseColl(txt){
     if(!/^#[0-9a-f]{6}$/i.test(o.color))o.color=PAL[0];
     if(okImg(i.img))o.img=i.img;o.ownTheme=i.ownTheme===true;o.sup=i.sup==='noir'||i.sup==='gris'?i.sup:'';o.artTried=!!o.art;o.genre=o.genre.slice(0,40);o.genreTried=i.genreTried===true||!!o.genre;return o});
   if(!items.length)return null;
-  return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,tint:d.tint!==false,added:Array.isArray(d.added)?d.added.filter(x=>typeof x==='string'):[],letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
+  return{service:d.service==='spotify'?'spotify':'ytm',direct:d.direct!==false,tint:d.tint!==false,added:Array.isArray(d.added)?d.added.filter(x=>typeof x==='string'):[],log:Array.isArray(d.log)?d.log.filter(e=>e&&typeof e.t==='number'&&isFinite(e.t)&&LOGK.includes(e.k)&&typeof e.id==='string'&&/^[a-z0-9-]*$/.test(e.id)).slice(-3000).map(e=>({t:e.t,k:e.k,id:e.id})):[],letterboxd:str(d.letterboxd),wall:items.some(i=>i.id===d.wall)?d.wall:'',items,
     addedEden:true,addedChoke:true,addedViolator:true,violatorLinks:true,updatedAt:Number(d.updatedAt)||0};
 }
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)};
 
 $('tab-music').onclick=()=>{tab='music';ordering=false;render()};
 $('tab-film').onclick=()=>{tab='film';ordering=false;render()};
+$('tab-stats').onclick=()=>{tab='stats';ordering=false;render()};
+$('stats').addEventListener('click',e=>{const li=e.target.closest('[data-st]');if(li)show(li.dataset.st,'album',false)});
 $('btn-settings').onclick=()=>{lastFocus=$('btn-settings');settings()};
 $('wall').addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');if(p){lastFocus=p;pick();return}
@@ -627,9 +677,9 @@ ov.addEventListener('click',e=>{
   const ed=e.target.closest('[data-edit]');if(ed){form(S.items.find(i=>i.id===ed.dataset.edit));return}
   const md=e.target.closest('[data-mode]');if(md){show(md.dataset.it,md.dataset.mode,false);return}
   const dl=e.target.closest('[data-del]');
-  if(dl){if(dl.dataset.sure){S.items=S.items.filter(i=>i.id!==dl.dataset.del);if(S.wall===dl.dataset.del)S.wall='';save();render();close();toast('Retiré de l\'étagère')}else{dl.dataset.sure=1;dl.textContent='Confirmer la suppression'}return}
+  if(dl){if(dl.dataset.sure){S.items=S.items.filter(i=>i.id!==dl.dataset.del);if(S.wall===dl.dataset.del){S.wall='';logEv('wall','')}save();render();close();toast('Retiré de l\'étagère')}else{dl.dataset.sure=1;dl.textContent='Confirmer la suppression'}return}
   const pk=e.target.closest('[data-pick]');if(pk){pick();return}
-  const pt=e.target.closest('[data-put]');if(pt){S.wall=pt.dataset.put;save();render();show(S.wall,'album',false);toast('Vinyle posé au mur');return}
+  const pt=e.target.closest('[data-put]');if(pt){S.wall=pt.dataset.put;logEv('wall',S.wall);save();render();show(S.wall,'album',false);toast('Vinyle posé au mur');return}
   const rf=e.target.closest('#f-refind');if(rf){const o=S.items.find(x=>x.id===$('f').dataset.orig);if(o){rf.textContent='Recherche…';findArt({...o,title:$('f-title').value.trim()||o.title,by:$('f-by').value.trim()}).then(u=>{if(u){o.art=u;o.artTried=true;pendingImg='';o.img='';save();render();formBase={...formBase,art:u,img:''};prevUpd();toast('Pochette trouvée')}else toast('Rien trouvé, importe une image');rf.textContent='Retrouver automatiquement'})}return}
   if(e.target.closest('#f-noimg')){pendingImg='';prevUpd();return}
   const sw=e.target.closest('#sw button');if(sw){for(const b of $('sw').children)b.setAttribute('aria-pressed',b===sw);prevUpd();return}
@@ -662,6 +712,7 @@ ov.addEventListener('submit',e=>{
   const i=S.items.findIndex(x=>x.id===orig);
   if(i>=0)S.items[i]=it;else S.items.push(it);
   if(orig&&S.wall===orig)S.wall=id;
+  if(orig&&orig!==id&&Array.isArray(S.log))for(const e of S.log)if(e.id===orig)e.id=id;
   save();render();show(id,'album',false);toast('Enregistré');fillArt();
 });
 ov.addEventListener('change',e=>{
@@ -681,15 +732,16 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contai
 /* a scanned tag lands on #t-<id>: the two wall tags follow whatever vinyl is on the wall */
 const route=()=>{const h=location.hash.slice(1);if(!h.startsWith('t-'))return;const k=h.slice(2);
   if(k==='support-haut'||k==='support-bas'){tab='music';render();const w=wallItem();if(!w){pick();return}
-    const trk=k==='support-bas';show(S.wall,trk?'track':'album',true);
+    const trk=k==='support-bas';if(logEv(trk?'bas':'haut',S.wall))save();show(S.wall,trk?'track':'album',true);
     const fk='fav'+order()[0][0].toUpperCase()+order()[0].slice(1);
     if(trk&&(w.fav||w[fk])&&S.direct!==false){const L=links(w),svc=order()[0],url=L[fk];
       history.replaceState(null,'',location.pathname+location.search);toast('Ouverture de '+nm[svc]+'…');setTimeout(()=>{location.href=url},350)}
     return}
   const it=S.items.find(i=>i.id===k);if(it){tab=it.type;render();show(it.id,'album',true)}};
 const minePending=addMine();if(minePending)save(true);
+const logStart=!Array.isArray(S.log);
 render();
-if(Sync.on()){Promise.race([Sync.pull(false),new Promise(r=>setTimeout(r,3000))]).then(()=>{if(minePending)save();render();route();fillArt()})}else{route();fillArt()}
+if(Sync.on()){Promise.race([Sync.pull(false),new Promise(r=>setTimeout(r,3000))]).then(()=>{if(!Array.isArray(S.log)){ensureLog();save()}else if(minePending)save();render();route();fillArt()})}else{if(logStart){ensureLog();save()}route();fillArt()}
 window.addEventListener('hashchange',()=>{if(Sync.on())Promise.race([Sync.pull(false),new Promise(r=>setTimeout(r,3000))]).then(route);else route()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){Sync.pull(false);checkUpdate()}});
 /* self-update: compare the copy this page came from with the one online, and reload once if the app changed */
