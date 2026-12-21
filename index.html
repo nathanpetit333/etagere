@@ -80,6 +80,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .noresult{grid-column:1/-1;color:var(--mute);margin:10px 0 24px}
 .chgs{display:flex;gap:8px;flex-wrap:wrap}
 .rot{margin:0 0 30px}
+.hist{margin:30px 0 0}
+.tl{list-style:none;margin:0 0 0 7px;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.tl li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:8px 0 8px 12px;cursor:pointer}
+.tl li::before{content:'';position:absolute;left:-21px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--bg);border:2px solid var(--mute)}
+.tl li.now::before{background:var(--acc);border-color:var(--acc)}
+.tl .c{width:44px;height:44px;border-radius:5px;overflow:hidden}
+.tl .c>*{width:100%;height:100%}
+.tl .t{min-width:0}
+.tl .t small{display:block;color:var(--mute);font-size:12px}
+.tl .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.tl .t span{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl li.now .t span{color:var(--acc)}
+.hist .more{margin-top:10px}
 .rot .rank li{grid-template-columns:56px minmax(0,1fr) auto}
 .rot .never{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;color:var(--mute);font-size:14px;margin-top:12px}
 .rot .never .chg{margin:0;white-space:nowrap;color:var(--ink)}
@@ -473,7 +486,7 @@ function logEv(k,id){ensureLog();const now=Date.now(),last=S.log[S.log.length-1]
   if(k==='wall'&&S.log.filter(e=>e.k==='wall').pop()?.id===id)return false;
   if(k!=='wall'&&last&&last.k===k&&last.id===id&&now-last.t<15000)return false;
   S.log.push({t:now,k,id});if(S.log.length>3000)S.log=S.log.slice(-3000);return true}
-const dur=ms=>{const m=Math.round(ms/60000),h=Math.floor(m/60),d=Math.floor(h/24);return m<60?m+' min':h<48?h+' h'+(m%60&&h<10?' '+String(m%60).padStart(2,'0'):''):d+' j'+(h%24?' '+h%24+' h':'')};
+const dur=ms=>{const m=Math.round(ms/60000),h=Math.floor(m/60),d=Math.floor(h/24);return m<60?m+' min':h<24?h+' h'+(m%60&&h<10?' '+String(m%60).padStart(2,'0'):''):d+' j'+(h%24?' '+h%24+' h':'')};
 /* when each vinyl last left the wall (now for the one on it), from the wall history */
 function wallSeen(){ensureLog();const W=[...S.log].filter(e=>e.k==='wall').sort((a,b)=>a.t-b.t),now=Date.now(),seen={};
   W.forEach((e,i)=>{if(e.id)seen[e.id]=Math.max(seen[e.id]||0,i<W.length-1?W[i+1].t:now)});return{seen,start:W.length?W[0].t:now}}
@@ -490,6 +503,14 @@ function rotHtml(){const{seen}=wallSeen(),now=Date.now(),mus=S.items.filter(i=>i
   if(!away.length&&!nv)return'';
   return`<div class="rot"><h4>À remettre au mur</h4>${away.length?`<ol class="rank">${away.map(it=>`<li data-st="${esc(it.id)}"><span class="c">${cover(it)}</span><span class="t"><b>${esc(it.title)}</b><span>${esc(it.by)}</span><span>Pas au mur depuis ${ago(now-seen[it.id])}</span></span><span class="sc"><span>&nbsp;</span></span></li>`).join('')}</ol>`:''}
     ${nv?`<div class="never"><span>${nv} album${nv>1?'s':''} jamais passé${nv>1?'s':''} au mur depuis le début des stats.</span><button class="chg" data-rand="1">Un vinyle au hasard</button></div>`:''}</div>`}
+let histAll=false;
+/* the wall as a timeline, newest first: each stay with its dates, length and scans */
+function histHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),W=L.filter(e=>e.k==='wall'),now=Date.now();
+  const P=W.map((e,i)=>({id:e.id,a:e.t,b:i<W.length-1?W[i+1].t:0})).filter(x=>x.id&&S.items.some(i=>i.id===x.id)).reverse();if(!P.length)return'';
+  const fd=t=>new Date(t).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  const rows=(histAll?P:P.slice(0,8)).map(x=>{const it=S.items.find(i=>i.id===x.id),end=x.b||now,n=L.filter(e=>e.k!=='wall'&&e.id===x.id&&e.t>=x.a&&e.t<end).length;
+    return`<li data-st="${esc(x.id)}"${x.b?'':' class="now"'}><span class="c">${cover(it)}</span><span class="t"><small>${fd(x.a)}</small><b>${esc(it.title)}</b><span>${x.b?'Resté '+dur(end-x.a):'Au mur depuis '+dur(end-x.a)}${n?' · '+n+' scan'+(n>1?'s':''):''}</span></span></li>`}).join('');
+  return`<div class="hist"><h4>Historique du mur</h4><ol class="tl">${rows}</ol>${P.length>8?`<button class="chg more" data-hist="1">${histAll?'Voir moins':'Voir tout ('+P.length+')'}</button>`:''}</div>`}
 function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Date.now(),st={},get=id=>st[id]||(st[id]={id,wall:0,dur:0,haut:0,bas:0});
   const W=L.filter(e=>e.k==='wall');W.forEach((e,i)=>{if(!e.id)return;const x=get(e.id);x.wall++;x.dur+=(i<W.length-1?W[i+1].t:now)-e.t});
   for(const e of L)if(e.k!=='wall'&&e.id)get(e.id)[e.k]++;
@@ -500,7 +521,7 @@ function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Dat
     <div class="tile"><small>Scans des supports</small><b>${nh+nb}</b><span>${nh} en haut · ${nb} en bas</span></div>
     <div class="tile"><small>Vinyles passés au mur</small><b>${rows.length}</b><span>${W.length} changement${W.length>1?'s':''}</span></div></div>`;
   const list=rows.length?`<ol class="rank">${rows.map((x,i)=>`<li data-st="${esc(x.id)}"><span class="n">${i+1}</span><span class="c">${cover(x.it)}</span><span class="t"><b>${esc(x.it.title)}</b><span>${esc(x.it.by)}</span><span>${x.wall} fois au mur · ${dur(x.dur)}</span><span class="bar"><i style="width:${Math.max(3,Math.round(x.dur/max*100))}%"></i></span></span><span class="sc"><span>Album <em>${x.haut}</em></span><span>Morceau <em>${x.bas}</em></span></span></li>`).join('')}</ol>`:'<p class="empty">Rien pour l\'instant : pose un vinyle au mur ou scanne un support.</p>';
-  return`<h4>Statistiques du mur</h4><p class="since">${since?'Depuis le '+since:''}</p>${tiles}${rotHtml()}<h4>Classement par temps passé au mur</h4>${list}`}
+  return`<h4>Statistiques du mur</h4><p class="since">${since?'Depuis le '+since:''}</p>${tiles}${rotHtml()}<h4>Classement par temps passé au mur</h4>${list}${histHtml()}`}
 function render(){
   if(!ov.classList.contains('on'))applyTheme(wallItem());
   $('tab-music').setAttribute('aria-pressed',tab==='music');
@@ -659,7 +680,7 @@ $('q').addEventListener('input',()=>render());
 $('tab-music').onclick=()=>{tab='music';ordering=false;$('q').value='';render()};
 $('tab-film').onclick=()=>{tab='film';ordering=false;$('q').value='';render()};
 $('tab-stats').onclick=()=>{tab='stats';ordering=false;render()};
-$('stats').addEventListener('click',e=>{if(e.target.closest('[data-rand]')){suggest();return}const li=e.target.closest('[data-st]');if(li)show(li.dataset.st,'album',false)});
+$('stats').addEventListener('click',e=>{if(e.target.closest('[data-rand]')){suggest();return}if(e.target.closest('[data-hist]')){histAll=!histAll;render();return}const li=e.target.closest('[data-st]');if(li)show(li.dataset.st,'album',false)});
 $('btn-settings').onclick=()=>{lastFocus=$('btn-settings');settings()};
 $('wall').addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');if(p){lastFocus=p;pick();return}
