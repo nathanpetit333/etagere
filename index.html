@@ -360,10 +360,16 @@ const itunes=(term,entity)=>jsonp(`https://itunes.apple.com/search?term=${encode
 const TKEY='etagere.tracks2';try{localStorage.removeItem('etagere.tracks')}catch(e){}let tcache={};try{tcache=JSON.parse(localStorage.getItem(TKEY))||{}}catch(e){}
 /* the right album among several results: same artist (unless various artists), then the closest title, then the original over deluxe or live */
 const an=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
-async function findAlbum(it){const va=/vari/i.test(it.by),r=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent((va?'':it.by+' ')+it.title)}&entity=album&limit=25&country=FR`);if(!r)return null;
-  const T=an(it.title),A=an(it.by),sc=x=>{const t=an(x.collectionName),a=an(x.artistName);if(!va&&!(a===A||a.includes(A)||A.includes(a)))return-1;
+async function findAlbum(it){const va=/vari/i.test(it.by),T=an(it.title),A=an(it.by);
+  const best=r=>(r||[]).filter(x=>x&&x.collectionId).map(x=>({x,s:sc(x)})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s)[0]?.x||null;
+  const sc=x=>{const t=an(x.collectionName),a=an(x.artistName);if(!va&&!(a===A||a.includes(A)||A.includes(a)))return-1;
     return(t===T?6:t.startsWith(T)||T.startsWith(t)?3:t.includes(T)?1:-1)-(/deluxe|live|edition|anniversary|remaster|expanded|instrumental/.test(t)&&!/deluxe|live|edition|anniversary|remaster|expanded|instrumental/.test(T)?1:0)};
-  return r.filter(x=>x&&x.collectionId).map(x=>({x,s:sc(x)})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s)[0]?.x||null}
+  let al=best(await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent((va?'':it.by+' ')+it.title)}&entity=album&limit=25&country=FR`));
+  if(al||va)return al;
+  /* not in the search results: look through the artist's own albums */
+  const ar=(await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(it.by)}&entity=musicArtist&limit=5&country=FR`)||[]).find(x=>x&&x.artistId&&an(x.artistName)===A);
+  if(!ar)return null;
+  return best(await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(ar.artistId)}&entity=album&limit=200&country=FR`))}
 async function loadTracks(it){const key=it.title+'|'+it.by;if(tcache[key])return tcache[key];
   const al=await findAlbum(it);if(!al)return null;
   const r=await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(al.collectionId)}&entity=song&country=FR&limit=200`);if(!r)return null;
