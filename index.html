@@ -75,6 +75,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .empty{color:var(--mute);padding:40px 0}
 .wall{margin-bottom:34px}
 .shelfbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px;margin:0 0 4px}
+.srch{margin:8px 0 16px}
+.srch input{border-radius:999px;padding:0 18px}
+.noresult{grid-column:1/-1;color:var(--mute);margin:10px 0 24px}
+.chgs{display:flex;gap:8px;flex-wrap:wrap}
+.rot{margin:0 0 30px}
+.rot .rank li{grid-template-columns:56px minmax(0,1fr) auto}
+.rot .never{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;color:var(--mute);font-size:14px;margin-top:12px}
+.rot .never .chg{margin:0;white-space:nowrap;color:var(--ink)}
 .fld{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 .cb{position:relative}
 .cb input{padding-right:48px}
@@ -226,6 +234,7 @@ h3{font:700 24px/1.1 Archivo,sans-serif;margin:0}
   </header>
   <section class="wall" id="wall"></section>
   <div class="shelfbar"><h4 id="shelf-h">Ma collection</h4><div class="vw" id="vw" role="group" aria-label="Classer par"><button data-vw="mine">Mon ordre</button><button data-vw="genre">Genre</button><button data-vw="year">Année</button></div><button class="chg" id="btn-order" aria-pressed="false">Réorganiser</button></div>
+  <div class="srch" id="srch"><input id="q" type="search" autocomplete="off" placeholder="Rechercher un titre, un artiste, un genre…" aria-label="Rechercher dans la collection"></div>
   <main id="shelf" class="shelf" aria-live="polite"></main>
   <section id="stats" class="stats" hidden></section>
   <p class="note">Les pochettes viennent du catalogue Apple Music quand elles sont trouvées. Les liens ouvrent une recherche tant que tu n'as pas collé un lien direct.</p>
@@ -465,6 +474,22 @@ function logEv(k,id){ensureLog();const now=Date.now(),last=S.log[S.log.length-1]
   if(k!=='wall'&&last&&last.k===k&&last.id===id&&now-last.t<15000)return false;
   S.log.push({t:now,k,id});if(S.log.length>3000)S.log=S.log.slice(-3000);return true}
 const dur=ms=>{const m=Math.round(ms/60000),h=Math.floor(m/60),d=Math.floor(h/24);return m<60?m+' min':h<48?h+' h'+(m%60&&h<10?' '+String(m%60).padStart(2,'0'):''):d+' j'+(h%24?' '+h%24+' h':'')};
+/* when each vinyl last left the wall (now for the one on it), from the wall history */
+function wallSeen(){ensureLog();const W=[...S.log].filter(e=>e.k==='wall').sort((a,b)=>a.t-b.t),now=Date.now(),seen={};
+  W.forEach((e,i)=>{if(e.id)seen[e.id]=Math.max(seen[e.id]||0,i<W.length-1?W[i+1].t:now)});return{seen,start:W.length?W[0].t:now}}
+const ago=ms=>{const d=Math.floor(ms/864e5);return d<1?'moins d\'un jour':d<14?d+' jour'+(d>1?'s':''):d<60?Math.round(d/7)+' semaines':Math.round(d/30)+' mois'};
+/* a vinyl to put on the wall: the longer it has been away (or never there), the likelier */
+function randomVinyl(not){const{seen,start}=wallSeen(),now=Date.now(),never=Math.max(30,(now-start)/864e5+7);
+  const c=S.items.filter(i=>i.type==='music'&&i.id!==S.wall&&i.id!==not);if(!c.length)return null;
+  const w=c.map(i=>Math.pow((seen[i.id]?(now-seen[i.id])/864e5:never)+1,1.5)),tot=w.reduce((a,b)=>a+b,0);let x=Math.random()*tot;
+  for(let k=0;k<c.length;k++){x-=w[k];if(x<=0)return c[k]}return c[c.length-1]}
+let randId='';
+function suggest(not){const it=randomVinyl(not);if(!it){toast('Ajoute d\'autres albums pour tirer au hasard');return}randId=it.id;show(it.id,'album',false);randId='';toast('Proposé au hasard')}
+function rotHtml(){const{seen}=wallSeen(),now=Date.now(),mus=S.items.filter(i=>i.type==='music'&&i.id!==S.wall);
+  const away=mus.filter(i=>seen[i.id]&&now-seen[i.id]>=7*864e5).sort((a,b)=>seen[a.id]-seen[b.id]).slice(0,3),nv=mus.filter(i=>!seen[i.id]).length;
+  if(!away.length&&!nv)return'';
+  return`<div class="rot"><h4>À remettre au mur</h4>${away.length?`<ol class="rank">${away.map(it=>`<li data-st="${esc(it.id)}"><span class="c">${cover(it)}</span><span class="t"><b>${esc(it.title)}</b><span>${esc(it.by)}</span><span>Pas au mur depuis ${ago(now-seen[it.id])}</span></span><span class="sc"><span>&nbsp;</span></span></li>`).join('')}</ol>`:''}
+    ${nv?`<div class="never"><span>${nv} album${nv>1?'s':''} jamais passé${nv>1?'s':''} au mur depuis le début des stats.</span><button class="chg" data-rand="1">Un vinyle au hasard</button></div>`:''}</div>`}
 function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Date.now(),st={},get=id=>st[id]||(st[id]={id,wall:0,dur:0,haut:0,bas:0});
   const W=L.filter(e=>e.k==='wall');W.forEach((e,i)=>{if(!e.id)return;const x=get(e.id);x.wall++;x.dur+=(i<W.length-1?W[i+1].t:now)-e.t});
   for(const e of L)if(e.k!=='wall'&&e.id)get(e.id)[e.k]++;
@@ -475,30 +500,32 @@ function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Dat
     <div class="tile"><small>Scans des supports</small><b>${nh+nb}</b><span>${nh} en haut · ${nb} en bas</span></div>
     <div class="tile"><small>Vinyles passés au mur</small><b>${rows.length}</b><span>${W.length} changement${W.length>1?'s':''}</span></div></div>`;
   const list=rows.length?`<ol class="rank">${rows.map((x,i)=>`<li data-st="${esc(x.id)}"><span class="n">${i+1}</span><span class="c">${cover(x.it)}</span><span class="t"><b>${esc(x.it.title)}</b><span>${esc(x.it.by)}</span><span>${x.wall} fois au mur · ${dur(x.dur)}</span><span class="bar"><i style="width:${Math.max(3,Math.round(x.dur/max*100))}%"></i></span></span><span class="sc"><span>Album <em>${x.haut}</em></span><span>Morceau <em>${x.bas}</em></span></span></li>`).join('')}</ol>`:'<p class="empty">Rien pour l\'instant : pose un vinyle au mur ou scanne un support.</p>';
-  return`<h4>Statistiques du mur</h4><p class="since">${since?'Depuis le '+since:''}</p>${tiles}<h4>Classement par temps passé au mur</h4>${list}`}
+  return`<h4>Statistiques du mur</h4><p class="since">${since?'Depuis le '+since:''}</p>${tiles}${rotHtml()}<h4>Classement par temps passé au mur</h4>${list}`}
 function render(){
   if(!ov.classList.contains('on'))applyTheme(wallItem());
   $('tab-music').setAttribute('aria-pressed',tab==='music');
   $('tab-film').setAttribute('aria-pressed',tab==='film');$('tab-stats').setAttribute('aria-pressed',tab==='stats');
-  const isSt=tab==='stats';$('stats').hidden=!isSt;$('shelf').hidden=isSt;document.querySelector('.shelfbar').hidden=isSt;document.querySelector('.note').hidden=isSt;
+  const isSt=tab==='stats';$('stats').hidden=!isSt;$('shelf').hidden=isSt;if(isSt)$('srch').hidden=true;document.querySelector('.shelfbar').hidden=isSt;document.querySelector('.note').hidden=isSt;
   if(isSt){$('wall').hidden=true;$('stats').innerHTML=statsHtml();return}
   const w=wallItem();
   $('wall').hidden=tab!=='music';
   $('wall').innerHTML=`<h4>Au mur</h4><div class="ledge"><button class="th ${w?'':'none'}" data-wall="album" aria-label="Ouvrir le vinyle au mur">${w?cover(w):'+'}</button><div>
     <b>${w?esc(w.title):'Aucun vinyle'}</b>${w?`<span class="sm">${esc(w.by)}</span>`:''}
     <div class="tags"><button data-wall="album"><small>${NFC.replace('#ece6dc','currentColor')}Support du haut</small>Album entier</button><button data-wall="track"><small>${NFC.replace('#ece6dc','currentColor')}Support du bas</small>${w&&w.fav?esc(w.fav):'Morceau préféré'}</button></div>
-    <button class="chg" data-pick="1">Changer de vinyle</button></div></div>`;
+    <div class="chgs"><button class="chg" data-pick="1">Changer de vinyle</button><button class="chg" data-rand="1">Au hasard</button></div></div></div>`;
   if(w&&w.sup!=='noir'){const th=$('wall').querySelector('.th'),pic=picOf(w);
     if(!pic||w.sup==='gris')th.classList.add('dk');
     else darkEdges(pic).then(d=>{if(th.isConnected&&d)th.classList.add('dk')})}
-  const list=S.items.filter(i=>i.type===tab);
+  const nz=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),qv=nz($('q').value.trim()),all=S.items.filter(i=>i.type===tab);
+  const list=qv?all.filter(i=>[i.title,i.by,i.genre,i.fav,i.year].some(x=>nz(x).includes(qv))):all;if(qv)ordering=false;
+  $('srch').hidden=all.length<6;$('q').placeholder=tab==='music'?'Rechercher un album, un artiste, un genre…':'Rechercher un film, un réalisateur, un genre…';
   const ar=tab==='music'?'1':'2/3';
   $('shelf').classList.toggle('ordering',ordering);$('btn-order').setAttribute('aria-pressed',ordering);$('btn-order').textContent=ordering?'Terminé':'Réorganiser';
   if(view[tab]!=='mine')ordering=false;
-  $('btn-order').hidden=(list.length<2||view[tab]!=='mine')&&!ordering;$('vw').hidden=list.length<2||ordering;
+  $('btn-order').hidden=(list.length<2||view[tab]!=='mine'||!!qv)&&!ordering;$('vw').hidden=all.length<2||ordering;
   for(const b of $('vw').children)b.setAttribute('aria-pressed',b.dataset.vw===view[tab]);
   const slot=(it,ix)=>`<div class="slot" data-id="${esc(it.id)}"${ordering?' draggable="true"':''}><button class="sleeve" data-id="${esc(it.id)}" aria-label="${esc(it.title)}">${cover(it)}${it.id===S.wall&&tab==='music'?'<span class="tag" title="Au mur">'+NFC+'</span>':''}</button><div class="meta"><b><em>${esc(it.title)}</em>${it.type==='music'&&it.year?`<i>${esc(it.year)}</i>`:''}</b>${it.type==='music'?`<span class="ar">${esc(it.by)}</span>${it.fav?'<span>★ '+esc(it.fav)+'</span>':''}`:`<span>${esc(it.by)+(it.year?' · '+esc(it.year):'')}</span>`}</div>${ordering?`<div class="mv"><button data-mv="-1" data-id="${esc(it.id)}" aria-label="Avancer ${esc(it.title)}"${ix?'':' disabled'}>←</button><button data-mv="1" data-id="${esc(it.id)}" aria-label="Reculer ${esc(it.title)}"${ix<list.length-1?'':' disabled'}>→</button></div>`:''}</div>`;
-  $('shelf').innerHTML=groups(list).map(g=>(g.t?`<h5 class="grp">${esc(g.t)}<small>${g.l.length}</small></h5>`:'')+g.l.map(slot).join('')).join('')
+  $('shelf').innerHTML=(qv&&!list.length?`<p class="noresult">Rien ne correspond à « ${esc($('q').value.trim())} ».</p>`:'')+groups(list).map(g=>(g.t?`<h5 class="grp">${esc(g.t)}<small>${g.l.length}</small></h5>`:'')+g.l.map(slot).join('')).join('')
    +(ordering?'':`<div class="slot"><button class="add" id="btn-add" style="--ar:${ar}">+ Ajouter ${tab==='music'?'un album':'un film'}</button><div class="meta"><b>&nbsp;</b><span>&nbsp;</span></div></div>`);
 }
 
@@ -534,7 +561,7 @@ function show(id,mode,scanned){
     acts=order().map((k,i)=>`<a class="btn ${i?'':'pri'}" href="${esc(L[k])}" target="_blank" rel="noopener">Écouter l'album sur ${nm[k]}</a>`).join('')
       +`<button class="btn ghost" data-mode="track" data-it="${esc(it.id)}"><span>${STAR}${it.fav?esc(it.fav):'Choisir mon morceau préféré'}</span><small>morceau préféré</small></button>`;
   }
-  const wallBits=m?(onWall?`<div class="onwall"><button class="chg" data-pick="1">Changer le vinyle au mur</button></div>`:`<div class="onwall"><button class="chg" data-put="${esc(it.id)}">Mettre ce vinyle au mur</button></div>`):'';
+  const wallBits=m?(onWall?`<div class="onwall"><button class="chg" data-pick="1">Changer le vinyle au mur</button></div>`:`<div class="onwall chgs"><button class="chg" data-put="${esc(it.id)}">Mettre ce vinyle au mur</button>${randId===it.id?`<button class="chg" data-rand="${esc(it.id)}">Un autre au hasard</button>`:''}</div>`):'';
   const url=onWall?`Tags fixés au mur, à écrire une seule fois avec NFC Tools :<br>Support du haut → <code>https://nathanpetit333.github.io/etagere/?v=3#t-support-haut</code><br>Support du bas → <code>https://nathanpetit333.github.io/etagere/?v=3#t-support-bas</code>`
     :`À écrire sur un tag avec NFC Tools : <code>https://nathanpetit333.github.io/etagere/?v=3#t-${esc(it.id)}</code>`;
   open(`<div class="bar"><span class="chip">${scanned?'<i></i>Tag scanné · ':''}${chip}</span>${XB}</div>
@@ -628,13 +655,15 @@ function parseColl(txt){
 }
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1800)};
 
-$('tab-music').onclick=()=>{tab='music';ordering=false;render()};
-$('tab-film').onclick=()=>{tab='film';ordering=false;render()};
+$('q').addEventListener('input',()=>render());
+$('tab-music').onclick=()=>{tab='music';ordering=false;$('q').value='';render()};
+$('tab-film').onclick=()=>{tab='film';ordering=false;$('q').value='';render()};
 $('tab-stats').onclick=()=>{tab='stats';ordering=false;render()};
-$('stats').addEventListener('click',e=>{const li=e.target.closest('[data-st]');if(li)show(li.dataset.st,'album',false)});
+$('stats').addEventListener('click',e=>{if(e.target.closest('[data-rand]')){suggest();return}const li=e.target.closest('[data-st]');if(li)show(li.dataset.st,'album',false)});
 $('btn-settings').onclick=()=>{lastFocus=$('btn-settings');settings()};
 $('wall').addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');if(p){lastFocus=p;pick();return}
+  const rd=e.target.closest('[data-rand]');if(rd){lastFocus=rd;suggest();return}
   const t=e.target.closest('[data-wall]');if(t){lastFocus=t;if(wallItem())show(S.wall,t.dataset.wall,false);else pick()}
 });
 /* reorder: arrows everywhere, drag and drop with a mouse; order = order of items of that type */
@@ -680,6 +709,7 @@ ov.addEventListener('click',e=>{
   const dl=e.target.closest('[data-del]');
   if(dl){if(dl.dataset.sure){S.items=S.items.filter(i=>i.id!==dl.dataset.del);if(S.wall===dl.dataset.del){S.wall='';logEv('wall','')}save();render();close();toast('Retiré de l\'étagère')}else{dl.dataset.sure=1;dl.textContent='Confirmer la suppression'}return}
   const pk=e.target.closest('[data-pick]');if(pk){pick();return}
+  const rd=e.target.closest('[data-rand]');if(rd){suggest(rd.dataset.rand);return}
   const pt=e.target.closest('[data-put]');if(pt){S.wall=pt.dataset.put;logEv('wall',S.wall);save();render();show(S.wall,'album',false);toast('Vinyle posé au mur');return}
   const rf=e.target.closest('#f-refind');if(rf){const o=S.items.find(x=>x.id===$('f').dataset.orig);if(o){rf.textContent='Recherche…';findArt({...o,title:$('f-title').value.trim()||o.title,by:$('f-by').value.trim()}).then(u=>{if(u){o.art=u;o.artTried=true;pendingImg='';o.img='';save();render();formBase={...formBase,art:u,img:''};prevUpd();toast('Pochette trouvée')}else toast('Rien trouvé, importe une image');rf.textContent='Retrouver automatiquement'})}return}
   if(e.target.closest('#f-noimg')){pendingImg='';prevUpd();return}
