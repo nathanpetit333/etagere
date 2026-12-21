@@ -80,6 +80,34 @@ button:focus-visible,input:focus-visible,select:focus-visible,.sleeve:focus-visi
 .noresult{grid-column:1/-1;color:var(--mute);margin:10px 0 24px}
 .chgs{display:flex;gap:8px;flex-wrap:wrap}
 .rot{margin:0 0 30px}
+.wr-open{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;margin:0 0 26px;padding:18px 20px;border-radius:18px;border:0;cursor:pointer;text-align:left;color:var(--acc-ink);background:linear-gradient(120deg,var(--acc),color-mix(in srgb,var(--acc) 55%,#000))}
+.wr-open b{display:block;font:800 22px/1.1 Archivo,Inter,sans-serif}
+.wr-open small{display:block;font-size:13px;opacity:.8;margin-top:4px}
+.wr-open span.go{font-size:26px}
+.wr-years{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.wr h3{font:800 34px/1.05 Archivo,Inter,sans-serif;margin:4px 0 6px}
+.wr .lead{color:var(--mute);margin:0 0 22px}
+.wr-card{border-radius:20px;padding:22px;margin:0 0 14px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden}
+.wr-card.hero{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,#000),#0b0a0c 85%);border:0;color:#fff}
+.wr-card .k{font-size:13px;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin:0 0 12px}
+.wr-card .big{font:800 44px/1 Archivo,Inter,sans-serif;margin:0}
+.wr-card .mid{font:700 22px/1.15 Archivo,Inter,sans-serif;margin:0}
+.wr-card .sm{color:inherit;opacity:.72;font-size:14px;margin:6px 0 0}
+.wr-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center}
+.wr-row .c{width:96px;height:96px;border-radius:8px;overflow:hidden;box-shadow:0 10px 24px #0008}
+.wr-row .c>*{width:100%;height:100%}
+.wr-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 14px}
+.wr-grid .wr-card{margin:0}
+.wr-top{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wr-top li{display:grid;grid-template-columns:26px 44px minmax(0,1fr) auto;gap:12px;align-items:center}
+.wr-top .n{font:800 20px Archivo,Inter,sans-serif;color:var(--acc)}
+.wr-top .c{width:44px;height:44px;border-radius:5px;overflow:hidden}.wr-top .c>*{width:100%;height:100%}
+.wr-top b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr-top small{color:var(--mute);font-size:13px;white-space:nowrap}
+.wr-months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:90px;margin-top:6px}
+.wr-months i{display:block;background:var(--acc);border-radius:3px 3px 0 0;min-height:2px}
+.wr-ml{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;font-size:10px;color:var(--mute);text-align:center;margin-top:4px}
+.wr .note2{color:var(--mute);font-size:13px;margin:16px 0 0}
 .wishes{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
 .wishes h4{font:700 15px/1.2 Inter,sans-serif;color:var(--mute);margin:0 0 4px}
 .wishes .sub2{color:var(--mute);font-size:13px;margin:0 0 14px}
@@ -559,6 +587,33 @@ function histHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),W=L.filt
   const rows=(histAll?P:P.slice(0,8)).map(x=>{const it=S.items.find(i=>i.id===x.id),end=x.b||now,n=L.filter(e=>e.k!=='wall'&&e.id===x.id&&e.t>=x.a&&e.t<end).length;
     return`<li data-st="${esc(x.id)}"${x.b?'':' class="now"'}><span class="c">${cover(it)}</span><span class="t"><small>${fd(x.a)}</small><b>${esc(it.title)}</b><span>${x.b?'Resté '+dur(end-x.a):'Au mur depuis '+dur(end-x.a)}${n?' · '+n+' scan'+(n>1?'s':''):''}</span></span></li>`}).join('');
   return`<div class="hist"><h4>Historique du mur</h4><ol class="tl">${rows}</ol>${P.length>8?`<button class="chg more" data-hist="1">${histAll?'Voir moins':'Voir tout ('+P.length+')'}</button>`:''}</div>`}
+/* the year on the wall, "Wrapped" style: every figure is clipped to the chosen year */
+function wrapYears(){ensureLog();const y=new Set(S.log.map(e=>new Date(e.t).getFullYear()));y.add(new Date().getFullYear());return[...y].sort((a,b)=>b-a)}
+function wrapData(y){ensureLog();const a0=new Date(y,0,1).getTime(),a1=Math.min(new Date(y+1,0,1).getTime(),Date.now()),L=[...S.log].sort((a,b)=>a.t-b.t),W=L.filter(e=>e.k==='wall');
+  const st={},get=id=>st[id]||(st[id]={id,dur:0,haut:0,bas:0,wall:0});let longest=null;const months=Array(12).fill(0);
+  W.forEach((e,i)=>{if(!e.id)return;const b=i<W.length-1?W[i+1].t:Date.now(),s0=Math.max(e.t,a0),s1=Math.min(b,a1);if(s1<=s0)return;const x=get(e.id);x.dur+=s1-s0;if(e.t>=a0&&e.t<a1)x.wall++;
+    if(!longest||s1-s0>longest.d)longest={id:e.id,d:s1-s0,from:s0}});
+  for(const e of L)if(e.k!=='wall'&&e.id&&e.t>=a0&&e.t<a1){get(e.id)[e.k]++;months[new Date(e.t).getMonth()]++}
+  const rows=Object.values(st).map(x=>({...x,it:S.items.find(i=>i.id===x.id)})).filter(x=>x.it);
+  const g={};for(const x of rows){const k=x.it.genre||'';if(k)g[k]=(g[k]||0)+x.dur}
+  return{y,rows,longest:longest&&{...longest,it:S.items.find(i=>i.id===longest.id)},months,genre:Object.entries(g).sort((a,b)=>b[1]-a[1])[0]?.[0]||'',
+    changes:W.filter(e=>e.id&&e.t>=a0&&e.t<a1).length,haut:L.filter(e=>e.k==='haut'&&e.t>=a0&&e.t<a1).length,bas:L.filter(e=>e.k==='bas'&&e.t>=a0&&e.t<a1).length,start:L.length?L[0].t:0}}
+function wrapHtml(y){const d=wrapData(y),by=(k)=>[...d.rows].sort((a,b)=>b[k]-a[k]||b.dur-a.dur)[0],MN=['J','F','M','A','M','J','J','A','S','O','N','D'];
+  const ys=wrapYears(),yb=ys.length>1?`<div class="wr-years">${ys.map(v=>`<button class="chg${v===y?' own':''}" data-wy="${v}">${v}</button>`).join('')}</div>`:'';
+  if(!d.rows.length)return`<div class="wr">${yb}<h3>Ton ${y} au mur</h3><p class="lead">Rien d'enregistré pour cette année.</p></div>`;
+  const top=by('dur'),scan=[...d.rows].sort((a,b)=>(b.haut+b.bas)-(a.haut+a.bas))[0],fav=by('bas'),mx=Math.max(1,...d.months),it=top.it;
+  const card=(x,k,big,sm)=>`<div class="wr-card hero" style="--c:${esc(x.it.color||'#444')}"><p class="k">${k}</p><div class="wr-row"><span class="c">${cover(x.it)}</span><div><p class="mid">${esc(x.it.title)}</p><p class="sm">${esc(x.it.by)}</p>${big?`<p class="mid" style="margin-top:12px">${big}</p>`:''}${sm?`<p class="sm">${sm}</p>`:''}</div></div></div>`;
+  return`<div class="wr">${yb}<h3>Ton ${y} au mur</h3><p class="lead">${d.rows.length} vinyle${d.rows.length>1?'s':''} différent${d.rows.length>1?'s':''} au mur, ${d.changes} changement${d.changes>1?'s':''}, ${d.haut+d.bas} scan${d.haut+d.bas>1?'s':''}.</p>
+    ${card(top,'Ton album de l\'année',dur(top.dur)+' au mur',top.wall>1?top.wall+' passages':'')}
+    <div class="wr-grid"><div class="wr-card"><p class="k">Scans</p><p class="big">${d.haut+d.bas}</p><p class="sm" style="color:var(--mute)">${d.haut} en haut · ${d.bas} en bas</p></div>
+      <div class="wr-card"><p class="k">Genre dominant</p><p class="mid">${esc(d.genre||'—')}</p><p class="sm" style="color:var(--mute)">au temps passé au mur</p></div></div>
+    ${scan&&scan.haut+scan.bas?card(scan,'Le plus scanné',(scan.haut+scan.bas)+' scan'+(scan.haut+scan.bas>1?'s':''),scan.haut+' en haut · '+scan.bas+' en bas'):''}
+    ${fav&&fav.bas&&fav.it.fav?`<div class="wr-card hero" style="--c:${esc(fav.it.color||'#444')}"><p class="k">Le morceau que tu as le plus lancé</p><p class="mid">${STAR} ${esc(fav.it.fav)}</p><p class="sm">${esc(fav.it.by)} · ${fav.bas} fois depuis le support du bas</p></div>`:''}
+    ${d.longest&&d.longest.it?`<div class="wr-card"><p class="k">Ta plus longue période</p><p class="mid">${esc(d.longest.it.title)}</p><p class="sm" style="color:var(--mute)">${dur(d.longest.d)} d'affilée, à partir du ${new Date(d.longest.from).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}</p></div>`:''}
+    <div class="wr-card"><p class="k">Ton top ${Math.min(5,d.rows.length)}</p><ol class="wr-top">${[...d.rows].sort((a,b)=>b.dur-a.dur).slice(0,5).map((x,i)=>`<li><span class="n">${i+1}</span><span class="c">${cover(x.it)}</span><span style="min-width:0"><b>${esc(x.it.title)}</b><small>${esc(x.it.by)}</small></span><small>${dur(x.dur)}</small></li>`).join('')}</ol></div>
+    ${d.haut+d.bas?`<div class="wr-card"><p class="k">Scans par mois</p><div class="wr-months">${d.months.map(v=>`<i style="height:${Math.round(v/mx*100)}%" title="${v}"></i>`).join('')}</div><div class="wr-ml">${MN.map(m=>`<span>${m}</span>`).join('')}</div></div>`:''}
+    ${d.start&&new Date(d.start).getFullYear()===y?`<p class="note2">Historique enregistré depuis le ${new Date(d.start).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}.</p>`:''}</div>`}
+function openWrap(y){open(`<div class="bar"><span class="chip">Bilan de l'année</span>${XB}</div>${wrapHtml(y)}`)}
 function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Date.now(),st={},get=id=>st[id]||(st[id]={id,wall:0,dur:0,haut:0,bas:0});
   const W=L.filter(e=>e.k==='wall');W.forEach((e,i)=>{if(!e.id)return;const x=get(e.id);x.wall++;x.dur+=(i<W.length-1?W[i+1].t:now)-e.t});
   for(const e of L)if(e.k!=='wall'&&e.id)get(e.id)[e.k]++;
@@ -569,7 +624,8 @@ function statsHtml(){ensureLog();const L=[...S.log].sort((a,b)=>a.t-b.t),now=Dat
     <div class="tile"><small>Scans des supports</small><b>${nh+nb}</b><span>${nh} en haut · ${nb} en bas</span></div>
     <div class="tile"><small>Vinyles passés au mur</small><b>${rows.length}</b><span>${W.length} changement${W.length>1?'s':''}</span></div></div>`;
   const list=rows.length?`<ol class="rank">${rows.map((x,i)=>`<li data-st="${esc(x.id)}"><span class="n">${i+1}</span><span class="c">${cover(x.it)}</span><span class="t"><b>${esc(x.it.title)}</b><span>${esc(x.it.by)}</span><span>${x.wall} fois au mur · ${dur(x.dur)}</span><span class="bar"><i style="width:${Math.max(3,Math.round(x.dur/max*100))}%"></i></span></span><span class="sc"><span>Album <em>${x.haut}</em></span><span>Morceau <em>${x.bas}</em></span></span></li>`).join('')}</ol>`:'<p class="empty">Rien pour l\'instant : pose un vinyle au mur ou scanne un support.</p>';
-  return`<h4>Statistiques du mur</h4><p class="since">${since?'Depuis le '+since:''}</p>${tiles}${rotHtml()}<h4>Classement par temps passé au mur</h4>${list}${histHtml()}`}
+  const yy=new Date().getFullYear(),wb=`<button class="wr-open" data-wrap="${yy}"><span><b>Ton bilan ${yy}</b><small>Ton album de l'année, tes scans, ton top 5…</small></span><span class="go">→</span></button>`;
+  return`${wb}<h4>Statistiques du mur</h4><p class="since">${since?'Depuis le '+since:''}</p>${tiles}${rotHtml()}<h4>Classement par temps passé au mur</h4>${list}${histHtml()}`}
 function render(){
   if(!ov.classList.contains('on'))applyTheme(wallItem());
   $('tab-music').setAttribute('aria-pressed',tab==='music');
@@ -735,7 +791,7 @@ $('q').addEventListener('input',()=>render());
 $('tab-music').onclick=()=>{tab='music';ordering=false;$('q').value='';render()};
 $('tab-film').onclick=()=>{tab='film';ordering=false;$('q').value='';render()};
 $('tab-stats').onclick=()=>{tab='stats';ordering=false;render()};
-$('stats').addEventListener('click',e=>{if(e.target.closest('[data-rand]')){suggest();return}if(e.target.closest('[data-hist]')){histAll=!histAll;render();return}const li=e.target.closest('[data-st]');if(li)show(li.dataset.st,'album',false)});
+$('stats').addEventListener('click',e=>{const wb=e.target.closest('[data-wrap]');if(wb){lastFocus=wb;openWrap(+wb.dataset.wrap);return}if(e.target.closest('[data-rand]')){suggest();return}if(e.target.closest('[data-hist]')){histAll=!histAll;render();return}const li=e.target.closest('[data-st]');if(li)show(li.dataset.st,'album',false)});
 $('btn-settings').onclick=()=>{lastFocus=$('btn-settings');settings()};
 $('wall').addEventListener('click',e=>{
   const p=e.target.closest('[data-pick]');if(p){lastFocus=p;pick();return}
@@ -786,6 +842,7 @@ ov.addEventListener('click',e=>{
   const dl=e.target.closest('[data-del]');
   if(dl){if(dl.dataset.sure){S.items=S.items.filter(i=>i.id!==dl.dataset.del);if(S.wall===dl.dataset.del){S.wall='';logEv('wall','')}save();render();close();toast('Retiré de l\'étagère')}else{dl.dataset.sure=1;dl.textContent='Confirmer la suppression'}return}
   const pk=e.target.closest('[data-pick]');if(pk){pick();return}
+  const wy=e.target.closest('[data-wy]');if(wy){openWrap(+wy.dataset.wy);return}
   const rd=e.target.closest('[data-rand]');if(rd){suggest(rd.dataset.rand);return}
   const ow=e.target.closest('[data-own]');if(ow){const it=S.items.find(i=>i.id===ow.dataset.own);if(it){delete it.wish;const rest=S.items.filter(i=>i!==it),k=rest.filter(i=>i.type===it.type&&!i.wish).length;
     let c=0,at=rest.length;for(let j=0;j<rest.length;j++){if(rest[j].type===it.type&&!rest[j].wish&&++c===k){at=j+1;break}}rest.splice(k?at:rest.findIndex(i=>i.type===it.type)<0?rest.length:rest.findIndex(i=>i.type===it.type),0,it);S.items=rest;
